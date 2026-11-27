@@ -11,7 +11,9 @@ import { styleCombine, styleMedia, styleStructure } from './utility';
 // COVERAGE: this package has no Storybook story for styledComponent, so those tests are its only
 // automated check here. Further down the repo the builder is exercised by consumers such as
 // packages/react/headless/components (layout/flex.tsx, layout/grid.tsx, dashboard/TwoColumnDashboard.tsx) and
-// packages/presource/nexus/src/dashboard/components/nexus-dashboard.tsx.
+// the nexus dashboard, now packages/loadscript/workspace/src/dashboard/components/nexus-dashboard.tsx
+// (it moved out of the split @presource/nexus; the tree/flow model it renders is the
+// @presource/workspace engine at packages/presource/workspace/src/nexus/** underneath it).
 // NOTE: the breakpoint thresholds used in the style callback are hardcoded literals rather than
 // values read from the Emotion theme, so per-app breakpoint overrides currently mean editing
 // this file.
