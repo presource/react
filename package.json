@@ -18,6 +18,10 @@
     },
     "author": "NQQT",
     "license": "ISC",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/presource/react.git"
+    },
     "dependencies": {
         "@emotion/react": "^11.14.0",
         "@emotion/styled": "^11.14.0",
