@@ -15,7 +15,7 @@ lib/
 out/
 *.tsbuildinfo
 
-# Storybook static output — produced by the deploy-storybook workflow and
+# Storybook static output — produced by the deploy.yml workflow and
 # uploaded as a Pages artifact; never committed (matches root .gitignore:15).
 storybook-static/
 

@@ -33,6 +33,7 @@
     "devDependencies": {
         "@presource/test": "*",
         "@vitest/coverage-v8": "^4.1.12",
-        "happy-dom": "^21.0.4"
+        "happy-dom": "^21.0.4",
+        "vite": "^8.0.8"
     }
 }
