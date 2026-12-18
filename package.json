@@ -34,6 +34,7 @@
         "@presource/test": "*",
         "@vitest/coverage-v8": "^4.1.12",
         "happy-dom": "^21.0.4",
+        "storybook": "^10.0.0",
         "vite": "^8.0.8"
     }
 }
