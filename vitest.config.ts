@@ -18,7 +18,11 @@ import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
     test: {
-        setupFiles: [fileURLToPath(new URL('../../../vitest.setup.ts', import.meta.url))],
+        // Depth-independent: `./` resolves next to this config, so the file works
+        // both in the monorepo (package 3 levels deep) and in the standalone
+        // presource/react repo (package at depth 0), where `../../../` would
+        // overshoot the repo root entirely.
+        setupFiles: [fileURLToPath(new URL('./vitest.setup.ts', import.meta.url))],
         environment: 'happy-dom',
         globals: true,
         include: ['**/*.{test,spec}.{ts,tsx,js,jsx}'],
