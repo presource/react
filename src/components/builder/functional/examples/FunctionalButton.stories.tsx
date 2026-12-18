@@ -1,16 +1,15 @@
 import { Meta } from '@storybook/react';
-import { functionalComponent } from '@presource/react';
-import { button } from '@reloaded/material';
+import { functionalComponent, headlessButton } from '@presource/react';
 import { $dom, asTestStory } from '@presource/test';
 
 // This is configuration
 const meta: Meta = {
     title: 'Presource/React/Components/Functional/Functional Button',
     // Setting the component
-    component: functionalComponent(button(), (props) => {
+    component: functionalComponent(headlessButton(), (props) => {
         return {
             ...props,
-    // onClick counts up the label: a non-numeric label (the default 'Material Button')
+    // onClick counts up the label: a non-numeric label (the default 'Headless Button')
     // restarts the count at 1
             onClick: () => {
                 // Calculating the label
@@ -26,5 +25,5 @@ export default meta;
 // Storybook
 export const FunctionalButton = asTestStory(async () => {
     // Click the button (it should exist)
-    await $dom.button('Material Button').click();
+    await $dom.button('Headless Button').click();
 });

@@ -1,9 +1,7 @@
 import { Meta } from '@storybook/react';
 import { $dom, asTestStory } from '@presource/test';
 import React from 'react';
-import { Button, ButtonProps } from '@reloaded/material';
-import { FlexRow } from '@reloaded/headless';
-import { localContextStore } from './local';
+import { FlexRow, HeadlessButton, HeadlessButtonProps, localContextStore } from '@presource/react';
 
 const { ContextProvider, contextStore } = localContextStore({
     counter: 0
@@ -12,14 +10,14 @@ const { ContextProvider, contextStore } = localContextStore({
 const ButtonCounter = React.memo((props: { id: string }) => {
     const { id } = props;
     const store = contextStore();
-    const buttonProps: ButtonProps = {
+    const buttonProps: HeadlessButtonProps = {
         label: `${id}: ${store.counter}`,
         onClick: () => {
             // Incremental
             store.counter++;
         }
     };
-    return <Button {...buttonProps} />;
+    return <HeadlessButton {...buttonProps} />;
 });
 
 const ResetButton = React.memo(() => {
@@ -30,13 +28,13 @@ const ResetButton = React.memo(() => {
     // createContextStore (see the note in local.tsx). They could not reset anything even if
     // wired up: the handler runs on click, and calling `contextStore(...)` outside a render
     // throws React's hook error first.
-    const buttonProps: ButtonProps = {
+    const buttonProps: HeadlessButtonProps = {
         label: 'Reset',
         onClick: () => {
             // Intentionally empty until the 'state'/'data' overloads are implemented
         }
     };
-    return <Button {...buttonProps} />;
+    return <HeadlessButton {...buttonProps} />;
 });
 
 // This is configurations
@@ -45,7 +43,7 @@ const meta: Meta = {
     // Setting the component
     component: React.memo(() => {
         return (
-            <FlexRow wrap={'wrap'}>
+            <FlexRow style={{ flexWrap: 'wrap' }}>
                 <ContextProvider>
                     <ContextProvider>
                         <ButtonCounter id={'first'} />

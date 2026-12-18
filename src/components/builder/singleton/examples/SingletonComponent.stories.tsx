@@ -2,12 +2,11 @@ import { Meta } from '@storybook/react';
 import React from 'react';
 import { $screen, $user, asTestStory } from '@presource/test';
 import { expect } from 'storybook/test';
-import { Button } from '@reloaded/material';
-import { singletonComponent } from '@presource/react';
+import { HeadlessButton, singletonComponent } from '@presource/react';
 
 // One singleton shared by every rendered instance: the props live in a signalState, so an
 // update made through one instance re-renders all of them.
-const singletonButton = singletonComponent(Button, {
+const singletonButton = singletonComponent(HeadlessButton, {
     label: 'SingletonButton',
     onClick: () => {
         singletonButton({

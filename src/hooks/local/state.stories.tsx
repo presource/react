@@ -1,7 +1,6 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { HeadlessButton, HeadlessButtonProps } from '@reloaded/headless';
-import { useStateHook } from '@presource/react';
+import { HeadlessButton, HeadlessButtonProps, useStateHook } from '@presource/react';
 import { $dom, asTestStory } from '@presource/test';
 
 const meta: Meta = {

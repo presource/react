@@ -1,9 +1,7 @@
 import { Meta } from '@storybook/react';
 import { $dom, asTestStory } from '@presource/test';
 import React from 'react';
-import { Button } from '@reloaded/material';
-import { FlexRow } from '@reloaded/headless';
-import { globalContextStore } from './global';
+import { FlexRow, HeadlessButton, globalContextStore } from '@presource/react';
 
 const reactStore = globalContextStore({
     counter: 0
@@ -17,14 +15,14 @@ const meta: Meta = {
         // Demonstration of the context store
         const { counter } = reactStore();
         return (
-            <FlexRow wrap={'wrap'}>
-                <Button
+            <FlexRow style={{ flexWrap: 'wrap' }}>
+                <HeadlessButton
                     label={`Counter: ${counter}`}
                     onClick={() => {
                         reactStore.counter++;
                     }}
                 />
-                <Button
+                <HeadlessButton
                     label={`Reset`}
                     onClick={() => {
                         // Reset is a placeholder: `reactStore('data').reset()` below is the

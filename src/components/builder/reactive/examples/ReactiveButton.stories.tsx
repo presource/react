@@ -1,16 +1,15 @@
 import { Meta } from '@storybook/react';
-import { Button, ButtonProps } from '@reloaded/material';
+import { HeadlessButton, HeadlessButtonProps, reactiveComponent } from '@presource/react';
 import { $dom, asTestStory, configureStoryControls } from '@presource/test';
 import React from 'react';
-import { reactiveComponent } from '../reactive-component';
 
 // This is configuration
 const meta: Meta = {
     title: 'Presource/React/Components/Reactive/Reactive Button',
     // Setting the component
-    component: reactiveComponent((props: ButtonProps) => {
+    component: reactiveComponent((props: HeadlessButtonProps) => {
         return (
-            <Button
+            <HeadlessButton
                 {...props}
                 onClick={() => {
                     props.label = 'Label Changed!';

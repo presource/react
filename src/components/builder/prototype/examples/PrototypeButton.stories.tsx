@@ -2,14 +2,12 @@ import { Meta } from '@storybook/react';
 import React from 'react';
 import { $dom, asTestStory } from '@presource/test';
 import { expect } from 'storybook/test';
-import { Button } from '@reloaded/material';
-import { prototypeComponent } from '@presource/react';
+import { HeadlessButton, prototypeComponent } from '@presource/react';
 
 // Prototype Component binds a component with default props up front, so every
 // variant only declares what it overrides.
-const createPrototypeButton = prototypeComponent(Button, {
+const createPrototypeButton = prototypeComponent(HeadlessButton, {
     label: 'Prototype Button',
-    variant: 'contained',
     // Hook-driven prop: resolved from the render-time props after static merging.
     useDisabled: (props) => props.label === 'Prototype Button'
 });

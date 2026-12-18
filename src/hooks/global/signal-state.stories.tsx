@@ -1,9 +1,7 @@
 import { Meta } from '@storybook/react';
 import { $dom, asTestStory } from '@presource/test';
 import React from 'react';
-import { Button } from '@reloaded/material';
-import { FlexRow } from '@reloaded/headless';
-import { signalState } from './signal-state';
+import { FlexRow, HeadlessButton, signalState } from '@presource/react';
 
 // The signal lives at module scope, outside any React component: a component that calls it
 // subscribes, and any write re-renders every subscriber.
@@ -15,8 +13,8 @@ const meta: Meta = {
     // Setting the component
     component: React.memo(() => {
         return (
-            <FlexRow wrap={'wrap'}>
-                <Button
+            <FlexRow style={{ flexWrap: 'wrap' }}>
+                <HeadlessButton
                     label={`Signal: ${counter()}`}
                     onClick={() => {
                         counter((value) => value + 1);
