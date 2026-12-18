@@ -17,7 +17,7 @@ const singletonButton = singletonComponent(HeadlessButton, {
 
 // This is configuration
 const meta: Meta = {
-    title: 'Presource/React/Components/Singleton/Singleton Component',
+    title: 'Presource/React/Builder/Singleton/Singleton Component',
     // Setting the component
     component: React.memo(() => {
         return (

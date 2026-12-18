@@ -23,7 +23,7 @@ const ReactiveButton = functionalComponent(HeadlessButton, {
 
 // This is configuration
 const meta: Meta = {
-    title: 'Presource/React/Components/Functional/Functional Component',
+    title: 'Presource/React/Builder/Functional/Functional Component',
     // Setting the component
     component: React.memo(() => {
         return (

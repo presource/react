@@ -6,10 +6,10 @@ import { expect } from 'storybook/test';
 
 // This is configuration
 const meta: Meta = {
-    // Namespace deliberately drops the 'Components/' segment: @reloaded/headless's flex.stories.tsx
-    // already owns 'Presource/React/Components/Headless/Flex' and ids derive from titles, so keeping
-    // it would collide (verified 2026-12-18: no other story uses 'Presource/React/Headless/*').
-    title: 'Presource/React/Headless/Flex',
+    // Under 'Components/' like Button.stories.tsx; @reloaded/headless's flex.stories.tsx owns
+    // 'Presource/React/Components/Headless/Flex' (ids derive from titles), so no collision —
+    // verified 2026-12-18: no story in the monorepo uses 'Presource/React/Components/Flex'.
+    title: 'Presource/React/Components/Flex',
     // Setting the component
     component: React.memo(() => {
         return (
@@ -33,14 +33,18 @@ export default meta;
 // Storybook
 export const Flex = asTestStory(async () => {
     // Each container publishes only the axis it names; the layout comes from the consumer's style.
+    // Every storybook/test expect is declared async (Promise<void> matchers —
+    // PromisifyObject in storybook/dist/test/index.d.ts), so each one is awaited
+    // here: an unawaited assertion can settle after play() returns, which reads
+    // as a false positive/negative in the runner.
     const row = (await $dom.button('Row Child').element()).parentElement as HTMLElement;
-    expect(row.getAttribute('data-orientation')).toBe('row');
-    expect(row.className).toBe('consumer-row');
-    expect(row.style.display).toBe('flex');
-    expect(row.style.gap).toBe('8px');
+    await expect(row.getAttribute('data-orientation')).toBe('row');
+    await expect(row.className).toBe('consumer-row');
+    await expect(row.style.display).toBe('flex');
+    await expect(row.style.gap).toBe('8px');
 
     const column = (await $dom.button('Column Child').element()).parentElement as HTMLElement;
-    expect(column.getAttribute('data-orientation')).toBe('column');
-    expect(column.className).toBe('consumer-column');
-    expect(column.style.flexDirection).toBe('column');
+    await expect(column.getAttribute('data-orientation')).toBe('column');
+    await expect(column.className).toBe('consumer-column');
+    await expect(column.style.flexDirection).toBe('column');
 });

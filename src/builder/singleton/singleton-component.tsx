@@ -1,7 +1,7 @@
 import React from 'react';
-import { signalState } from '../../../hooks';
+import { signalState } from '../../hooks';
 import { objectProxy, typeSwitch } from '@presource/core';
-import { isReactComponent } from '../../../utilities';
+import { isReactComponent } from '../../utilities';
 
 // The only automated check is examples/SingletonComponent.test.ts, which runs
 // examples/SingletonComponent.stories through storybookTestRunner. That story renders four

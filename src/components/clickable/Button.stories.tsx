@@ -12,9 +12,9 @@ const PrototypeHeadlessButton = headlessButton();
 
 // This is configuration
 const meta: Meta = {
-    // Namespace deliberately drops the 'Components/' segment to stay uniform with Flex.stories.tsx
-    // and collision-free if @reloaded/headless ever grows a Button story at that path.
-    title: 'Presource/React/Headless/Button',
+    // Under 'Components/' like Flex.stories.tsx; collision-free if @reloaded/headless ever grows a
+    // Button story — its button story owns 'React/Headless/Components/Clickable/Button', a different tree.
+    title: 'Presource/React/Components/Button',
     // Setting the component
     component: React.memo(() => {
         // The headless node owns no state, so the click counter lives in the story — the same shape
@@ -42,15 +42,19 @@ export default meta;
 export const HeadlessButton = asTestStory(async () => {
     // The consumer's class and style land on the node verbatim, and nothing else is added: exactly
     // one declared style property (display), which is the story's, not the component's.
+    // Every storybook/test expect is declared async (Promise<void> matchers —
+    // PromisifyObject in storybook/dist/test/index.d.ts), so each one is awaited
+    // here: an unawaited assertion can settle after play() returns, which reads
+    // as a false positive/negative in the runner.
     const styled = await $dom.button('Clicked 0').element();
-    expect(styled.className).toBe('consumer-button');
-    expect(styled.style.display).toBe('inline-flex');
-    expect(styled.style.length).toBe(1);
+    await expect(styled.className).toBe('consumer-button');
+    await expect(styled.style.display).toBe('inline-flex');
+    await expect(styled.style.length).toBe(1);
 
     // The prototype-bound button renders the bound default label and carries no class or style at all.
     const prototype = await $dom.button('Headless Button').element();
-    expect(prototype.className).toBe('');
-    expect(prototype.getAttribute('style')).toBe(null);
+    await expect(prototype.className).toBe('');
+    await expect(prototype.getAttribute('style')).toBe(null);
 
     // The label is the accessible name, so clicking drives the story's own counter and re-renders.
     await $dom.button('Clicked 0').click();

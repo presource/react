@@ -28,7 +28,7 @@ const config = {
         config.base = './';
 
         // Self-package alias: several stories import from the '@presource/react'
-        // package name itself (hooks, prototypeComponent, the new headless unit),
+        // package name itself (hooks, prototypeComponent, the components' Button/Flex units),
         // which the monorepo resolves via Yarn workspace hoisting. In the
         // standalone mirror the package root IS the repo root, so a plain
         // `npm install` has no self-link and that specifier would not resolve —

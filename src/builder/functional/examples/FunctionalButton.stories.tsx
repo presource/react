@@ -4,7 +4,7 @@ import { $dom, asTestStory } from '@presource/test';
 
 // This is configuration
 const meta: Meta = {
-    title: 'Presource/React/Components/Functional/Functional Button',
+    title: 'Presource/React/Builder/Functional/Functional Button',
     // Setting the component
     component: functionalComponent(headlessButton(), (props) => {
         return {

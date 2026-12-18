@@ -1,6 +1,6 @@
 import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle
-// (src/index.ts -> components -> headless -> clickable -> Button.tsx -> src/index.ts).
+// (src/index.ts -> components -> clickable -> Button.tsx -> src/index.ts).
 import { prototypeComponent } from '../../builder';
 
 // Headless Button replaces packages/react/headless/components/clickable/button.tsx (@reloaded/headless)

@@ -20,7 +20,7 @@ const OverrideButton = createPrototypeButton({ label: 'Override Button' });
 
 // This is configuration
 const meta: Meta = {
-    title: 'Presource/React/Components/Prototype/Prototype Button',
+    title: 'Presource/React/Builder/Prototype/Prototype Button',
     // Setting the component
     component: React.memo(() => {
         return (

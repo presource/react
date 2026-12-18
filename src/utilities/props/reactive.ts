@@ -25,7 +25,7 @@ export const propsReactive: PropsReactive = (changeableProps) => {
     // refresh below re-runs the component, and the new render builds a proxy over the new
     // ref value — that is how the written value surfaces. Returning true is required by the
     // Proxy set trap, and is exactly why frozen targets throw here (see
-    // components/builder/reactive/reactive-component.ts).
+    // builder/reactive/reactive-component.ts).
     return objectProxy(propsRef.current, {
         set: ({ key, value }) => {
             propsRef.current = { ...propsRef.current, [key]: value };

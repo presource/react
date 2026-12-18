@@ -1,6 +1,6 @@
 import React from 'react';
 import { isFunction, objectEach, typeSwitch } from '@presource/core';
-import { isReactComponent, propsReactive } from '../../../utilities';
+import { isReactComponent, propsReactive } from '../../utilities';
 
 // Inside this package the only automated checks are the example stories, run through
 // storybookTestRunner by examples/FunctionalComponent.test.ts and

@@ -5,7 +5,7 @@ import React from 'react';
 
 // This is configuration
 const meta: Meta = {
-    title: 'Presource/React/Components/Reactive/Reactive Button',
+    title: 'Presource/React/Builder/Reactive/Reactive Button',
     // Setting the component
     component: reactiveComponent((props: HeadlessButtonProps) => {
         return (

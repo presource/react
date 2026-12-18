@@ -1,5 +1,5 @@
 import React from 'react';
-import { propsReactive } from '../../../utilities';
+import { propsReactive } from '../../utilities';
 
 export type ReactiveComponent = <T extends {}>(component: React.FC<T>) => React.FC<T>;
 
