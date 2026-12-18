@@ -2,18 +2,22 @@ import React from 'react';
 import { localContextStore } from '../../context';
 
 // Theme configuration grabbed from local context, so any headless component under a <Theme>
-// ancestor can style itself without prop passing (HeadlessButton reads the `button` key).
-// The shape is deliberately open: `button` carries React.CSSProperties for HeadlessButton, and
-// any other keys (the themejson) pass through untouched for consumers to read via useTheme().
+// ancestor can style itself without prop passing (HeadlessButton reads the `button` key, the form
+// components read `input`/`dropdown`/`radio`). The shape is deliberately open: the scoped keys
+// carry React.CSSProperties for their component family, and any other keys (the themejson) pass
+// through untouched for consumers to read via useTheme().
 export type ThemeConfig = {
     button?: React.CSSProperties;
+    input?: React.CSSProperties;
+    dropdown?: React.CSSProperties;
+    radio?: React.CSSProperties;
     [key: string]: any;
 };
 
 // One store per package, mirroring @reloaded/design's theme-store pattern (localContextStore +
 // accessor hooks). Nesting <Theme> replaces the outer config (ContextProvider merges its `data`
 // over the store defaults, not over the parent context) — localContextStore semantics.
-const context = localContextStore<ThemeConfig>({ button: {} });
+const context = localContextStore<ThemeConfig>({ button: {}, input: {}, dropdown: {}, radio: {} });
 
 export const ThemeContextProvider = context.ContextProvider;
 export const themeStore = context.contextStore;
