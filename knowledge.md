@@ -2,7 +2,7 @@
 
 All imports from `@presource/react` — React hooks, context stores, and builder utilities.
 
-> **Last verified:** 2026-06-19
+> **Last verified:** 2026-12-18
 > **Package name:** `@presource/react`
 > **Workspace dependencies:** `@presource/core` (used internally)
 > **Workspace consumers:** `@reloaded/headless`, `@reloaded/material`, `@reloaded/design`, `@library/workflow`, `@presource/test`, `@reloaded/pages`
@@ -23,6 +23,10 @@ All imports from `@presource/react` — React hooks, context stores, and builder
 
 ### Builder
 - [Prototype Component](#prototype-component)
+
+### Headless
+- [Headless Button](#headless-button)
+- [Flex Row / Flex Column](#flex-row--flex-column)
 
 ### Context
 - [Global Context Store](#global-context-store)
@@ -69,6 +73,62 @@ function App() {
 - Calling the result `(overrideProps?)` — layers override props on top, returns a `React.FC` with all props optional
 - **Hook-driven props** — any prop key prefixed with `use` (e.g. `useDisabled`) is treated as a callback `(resolvedProps) => value` and resolved during render, after all static props are merged
 - `prototypeProps` and `overrideProps` are merged in order: prototype → override → component instance props
+
+---
+
+## Headless
+
+Unstyled components that replace `@reloaded/headless` inside this package. They import no emotion and
+emit no CSS, no class string and no theme read — every visual is supplied by the consumer through
+`className` / `style`. State the component owns is published as `data-*` attributes so consumers can
+target it without knowing the styling.
+
+### Headless Button
+A raw `<button>` whose content is `label` (children still render when no label is given).
+
+```tsx
+import { HeadlessButton, headlessButton } from '@presource/react';
+
+// Prototype-bound variant: label defaults to 'Headless Button'
+const DefaultButton = headlessButton();
+
+function MyComponent() {
+    return (
+        <>
+            <HeadlessButton label="Go" className="primary" style={{ padding: 8 }} onClick={() => {}} />
+            <DefaultButton />
+        </>
+    );
+}
+```
+
+**Key concepts:**
+- `HeadlessButtonProps` — `React.ComponentPropsWithoutRef<'button'>` plus optional `label`
+- `headlessButton` — `prototypeComponent(HeadlessButton, { label: 'Headless Button' })` factory
+
+---
+
+### Flex Row / Flex Column
+Semantically named, unstyled `<div>` containers. The old `justify` / `align` / `wrap` / `spacing` /
+`isGrid` props are gone with the styled map — pass the layout as `style` instead.
+
+```tsx
+import { FlexRow, FlexColumn } from '@presource/react';
+
+function MyComponent() {
+    return (
+        <FlexRow className="row" style={{ display: 'flex', gap: '8px' }}>
+            <FlexColumn style={{ display: 'flex', flexDirection: 'column' }}>
+                <span>Stacked</span>
+            </FlexColumn>
+        </FlexRow>
+    );
+}
+```
+
+**Key concepts:**
+- `FlexRowProps` / `FlexColumnProps` — `React.ComponentPropsWithoutRef<'div'>`; children are the content
+- Each container publishes only its axis: `data-orientation="row"` / `data-orientation="column"`
 
 ---
 
