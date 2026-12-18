@@ -17,6 +17,19 @@ import { defineConfig } from 'vitest/config';
 import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
+    // The stories import this package under its own name ('@presource/react'). In the monorepo
+    // that specifier resolves via the Yarn workspace symlink in the root node_modules; in the
+    // standalone presource/react repo (package at depth 0) a plain `npm install` creates no
+    // self-link and package.json has no `exports` map, so Node/Vite self-reference cannot kick
+    // in and every story-loading suite dies at vite:import-analysis with
+    // "Failed to resolve import \"@presource/react\"". Alias the exact name to this package's
+    // own source barrel — the same target the workspace symlink points at, so the monorepo run
+    // is unaffected — leaving '@presource/core' / '@presource/test' untouched.
+    resolve: {
+        alias: {
+            '@presource/react': fileURLToPath(new URL('./src/index.ts', import.meta.url)),
+        },
+    },
     test: {
         // Depth-independent: `./` resolves next to this config, so the file works
         // both in the monorepo (package 3 levels deep) and in the standalone
