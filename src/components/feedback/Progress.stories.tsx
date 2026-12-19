@@ -81,10 +81,16 @@ export const Themed = asStory({
         const files = screen.getByRole('progressbar', { name: 'Files' });
         await expect(files.style.height).toBe('0.5rem');
         await expect(files.style.borderRadius).toBe('0.5rem');
-        await expect(files.style.background).toContain('#d1d5db');
+        await expect(files.style.background).toContain('rgba(209, 213, 219, 0.25)');
         // The band: the accentColor primitive, at the clamped 40% width.
         const band = files.firstElementChild as HTMLElement;
         await expect(band.style.background).toBe('#2563eb');
         await expect(band.style.width).toBe('40%');
+
+        // Indeterminate (value omitted): the band renders with no width — the sheet's
+        // data-indeterminate animation drives it.
+        const unknown = screen.getByRole('progressbar', { name: 'Unknown' });
+        const unknownBand = unknown.firstElementChild as HTMLElement;
+        await expect(unknownBand.style.width).toBe('');
     }
 });

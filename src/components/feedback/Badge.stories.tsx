@@ -54,14 +54,19 @@ export const Badge = asStory({
     }
 });
 
-// Themed variant: the 'light' sample's primitives land through badgeStyle's derivation — the base
-// background/color, a pill radius FROM the base padding, quarter-base padding and the small-font
-// step (fontSize - 0.125rem).
+// Themed variant: the 'light' sample's primitives land through badgeStyle's tone-aware
+// derivation — the 'ok' badge fills with the success hue and its text flips to the
+// contrast-paired foreground; the pill radius comes from the base padding, the quarter-base
+// padding and the small-font step (fontSize - 0.125rem).
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {
         const badges = Array.from(document.querySelectorAll('[data-tone]')) as HTMLElement[];
-        await expect(badges[0].style.background).toBe('#ffffff');
+        // The toned badge: success-hue fill with white-on-green text (the luminance pick — the
+        // light sample's #15803d is a dark fill).
+        await expect(badges[0].style.background).toBe('#15803d');
+        await expect(badges[0].style.color).toBe('#ffffff');
+        // The pill radius from the base padding, quarter-base padding, small-font step.
         await expect(badges[0].style.borderRadius).toBe('1rem');
         await expect(badges[0].style.fontSize).toBe('0.875rem');
     }

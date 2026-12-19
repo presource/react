@@ -155,6 +155,15 @@ button:not([disabled]) {
     cursor: pointer;
 }
 
+/* Generic enabled-button hover tint — the Button family's only hover affordance (the bare
+   <button> publishes no hook, and an inline hover state cannot exist). Same weakness contract
+   as the cursor rule above: element-level specificity, no !important, so anything a consumer
+   or theme names wins. The tint rides the --presource-hover token, so dark themes repaint it
+   through colors.hover. */
+button:not([disabled]):not([role='switch']):not([role='tab']):hover {
+    background: var(--presource-hover);
+}
+
 /* Reduced motion: kill every animation/transition this package ships or derives. Both fought
    inline component defaults, so !important is load-bearing — without it this block is dead code. */
 @media (prefers-reduced-motion: reduce) {

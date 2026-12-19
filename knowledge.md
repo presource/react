@@ -2,7 +2,7 @@
 
 All imports from `@presource/react` — React hooks, context stores, and builder utilities.
 
-> **Last verified:** 2026-12-19
+> **Last verified:** 2026-12-20
 > **Package name:** `@presource/react`
 > **Workspace dependencies:** `@presource/core` (used internally)
 > **Workspace consumers:** `@reloaded/headless`, `@reloaded/material`, `@reloaded/design`, `@library/workflow`, `@presource/test`, `@reloaded/pages`
@@ -122,6 +122,8 @@ function MyComponent() {
 **Key concepts:**
 - `ButtonProps` — `React.ComponentPropsWithoutRef<'button'>` plus optional `label`
 - `button` — `prototypeComponent(Button, { label: 'Button' })` factory
+- Themed padding is the MUI control pressure: `${padding/4} ${padding/2}` (8px 16px under a 1rem
+  token) — see the derivation table
 
 ---
 
@@ -207,40 +209,55 @@ themeStore().padding = 1.5;      // imperative write — re-renders subscribers
 | colors (strings) | `background`, `color`, `borderColor`, `backdrop` (scrim tint), `accentColor` |
 | sizes (plain numbers, rem — R3/R4) | `borderSize`, `borderRadius`, `padding`, `fontSize`, `shadow` (elevation) |
 | motion | `motion: ThemeMotion` — `{ fast?, normal?, slow?, ease?, easeEmphasized? }` (ms family, NOT rem) |
-| colors family | `colors: ThemeColors` — `{ primary?, info?, success?, warning?, error? }`; `primary` retints `--presource-accent`, the four semantic hues publish `--presource-info/-success/-warning/-error` |
+| colors family | `colors: ThemeColors` — `{ primary?, info?, success?, warning?, error?, hover? }`; `primary` retints `--presource-accent`, the four semantic hues publish `--presource-info/-success/-warning/-error`, `hover` retints `--presource-hover` (the sheet's interaction tint — dark themes name a white tint) |
 | open | `[key: string]: any` — consumer themejson pass-through |
 
-`accentColor`/`shadow`/`backdrop` are the minimal extras: accent tints the choice controls and the
-active tab (falls back to `colors.primary`); `shadow` is an elevation number from which elevated
-surfaces compose their box-shadow (`${rem(sh)} ${rem(sh)} 0 ${borderColor ?? color}`); `backdrop`
-is the overlay scrim tint, which no opaque primitive can derive losslessly. The four semantic hues
-sit in the `colors` family for the same reason: no opaque primitive (background/color/borderColor/
-accentColor) derives a semantic HUE losslessly, so a theme that wants tinted feedback states names
-them.
+The `<Theme>` wrapper div uses `display: contents` — it generates no layout box, so a `<Theme>`
+inside a flex container does not introduce an extra block between the container and its children
+(the MUI ThemeProvider contract); the motion/colors custom properties still inherit through it.
+
+`accentColor`/`shadow`/`backdrop` are the minimal extras: accent tints the choice controls, the
+active tab and the focused input border (falls back to `colors.primary`); `shadow` is an elevation
+number from which elevated surfaces compose a soft two-layer MUI-style box-shadow
+(umbra + penumbra, translucent black — no opaque edge color); `backdrop` is the overlay scrim
+tint, which no opaque primitive can derive losslessly. The four semantic hues sit in the `colors`
+family for the same reason: no opaque primitive derives a semantic HUE losslessly, so a theme that
+wants tinted feedback states names them.
 
 **Derivations (`themeUtils.ts`)** — `rem(n)` is the single conversion point; each builder returns
-undefined-valued keys for absent tokens (React omits them => the unstyled contract holds):
+undefined-valued keys for absent tokens (React omits them => the unstyled contract holds). The
+spacing rhythm is two named steps off the base padding: the INLINE step (`padding/2`, 8px under a
+1rem token) and the BLOCK step (`padding/4`, 4px) — vertical rhythm is denser than horizontal, the
+MUI control pressure.
 
 | Component(s) | Builder / derivation |
 |---|---|
-| Button, Switch | `buttonStyle` — background/color, composed border, base radius/padding/fontSize (Switch adds `accentStyle`) |
-| Input, Dropdown, Textarea, suggest input, mention editor | `controlStyle` — colors + border, radius = `max(0, borderRadius - borderSize)`, padding/2, base fontSize |
+| Button, Switch button row | `buttonStyle` — background/color, composed border, base radius/fontSize, padding `${padding/4} ${padding/2}` (the MUI 8px 16px cell) |
+| Input, Dropdown, Textarea, suggest input, mention editor | `controlStyle` — colors + border, radius = `max(0, borderRadius - borderSize)`, `${padding/2} ${padding/2}`, base fontSize |
+| Focused input/textarea | `controlFocusStyle(theme)` — the composed border RE-TINTS to the accent (accentColor ?? colors.primary) + `outline: none`; an untokened theme changes nothing visually |
 | Input label | `staticLabel: true` — `fieldStyle`, flex column + gap padding/4 (the component keeps a structural 0.25rem floor for an untokened theme) · `staticLabel: false` (default) — `floatingLabelStyle(theme, state, focused)`: `resting` = base fontSize + base color + the control's inline padding (padding/2, so it sits on the value's line); `floated` = fontSize − 0.125 + `accentColor ?? colors.primary` while focused (base color otherwise) + `background` as the notch chip + padding/4 |
-| RadioBox, Checkbox | `accentStyle` — `accentColor ?? colors.primary` |
+| RadioBox, Checkbox, Switch | `accentStyle` — `accentColor ?? colors.primary` |
 | CheckboxGroup | `groupStyle` — flex strip, gap = padding/2 |
 | FormField | `fieldStyle` — stacked column (structural), gap = padding/4 |
-| suggestList, mentionList | `listStyle` — background + border + radius + padding/2 + composed shadow |
-| suggestOption | `optionStyle` — padding/2 + base fontSize |
-| Modal, Popover, Toast | `surfaceStyle` — colors + border + radius + FULL padding + fontSize + composed shadow |
+| suggestList, mentionList | `listStyle` — background + border + radius + `${padding/4} ${padding/2}` + composed soft shadow |
+| suggestOption | `optionStyle` — `${padding/4} ${padding/2}` + base fontSize + inner radius (nests inside the popup's frame) |
+| Modal, Popover, Toast | `surfaceStyle` — colors + border + radius + FULL padding + fontSize + composed soft shadow + `maxWidth: 90vw` / `maxHeight: 90vh` / `overflow: auto` (the MUI paper never exceeds the viewport; oversized content scrolls inside the rounded frame) |
 | Message | `messageStyle(theme, variant)` — `surfaceStyle` PLUS the variant hue (`colors.info/success/warning/error`) as the text color and as a leading `borderLeft` composed at the base `borderSize`; `neutral` and an absent hue add nothing |
+| Modal/Drawer layer | `overlayLayerStyle` (structural, not a derivation) — `position: fixed; inset: 0; z-index: 1000`, the viewport-covering layer that hosts scrim + centered panel |
 | Modal/Drawer backdrop | `backdropStyle` — the `backdrop` primitive verbatim |
 | Tooltip | `tooltipStyle` — colors + radius + padding/2 + fontSize − 0.125 (small-font step) + shadow |
 | Drawer | `drawerStyle` — colors + INNER-side composed border (side-aware) + shadow |
-| Badge | `badgeStyle` — colors + radius = padding + padding/4 + fontSize − 0.125 |
-| Spinner | `spinnerStyle` — base fontSize |
-| Progress | `progressStyle` — height = padding/2, radius = borderRadius |
+| Badge | `badgeStyle(theme, tone?)` — `neutral`/no tone: base colors; a TONED badge fills with the tone's hue (ok→success, warn→warning, bad→error) and flips its text to a contrast-paired foreground (luminance-picked white/near-black when the theme's own `color` would wash out) + radius = padding (pill) + padding/4 + fontSize − 0.125 |
+| Toast node | `toastSurface(theme, tone)` (in Toast.tsx) — `surfaceStyle` + the tone's hue as a leading `borderLeft` at 4× borderSize (the MUI Snackbar variant edge); `neutral`/absent hue keeps the plain surface |
+| Spinner | `spinnerStyle` — base fontSize + the `presource-spin` animation on the token chain; an untokened theme yields `{}` entirely (the ring itself is structural — see Feedback) |
+| Progress track | `progressStyle` — height = padding/2, radius = borderRadius, a translucent well (borderColor at 25% alpha via hex parsing, opaque fallback) |
+| Progress fill | `progressFillStyle(theme, value?)` — accent band; `value` is the clamped 0..1 fraction translating to `width: N%` with a width transition on the motion tokens; omitted value leaves the width to the sheet's indeterminate animation |
 | Tabs | strip: structural flex + composed borderBottom; button: base padding/color; active: `accentColor ?? var(--presource-accent, #2563eb)` color + accent-colored composed borderBottom; panel: padding/2 + enter animation |
 | Accordion | container: structural stack + gap = padding/4; header: base padding; item: composed border + base radius |
+
+**Contrast helpers:** `themeUtils` computes luminance (`isDark`) for hex fills and picks the legible
+foreground for filled-accent surfaces (`onAccent` — the theme's `color` when it contrasts, else
+white/near-black by luminance). Computed, never a theme key (R1).
 
 **Sample themes:** `config/theme.samples.ts` exports `SampleThemes` and `overlay/overlay.samples.ts`
 exports `OverlaySampleThemes` — 12 keys each: `none`, `light`, `dark`, `brand`, `highContrast`,
@@ -248,11 +265,14 @@ exports `OverlaySampleThemes` — 12 keys each: `none`, `light`, `dark`, `brand`
 (a flat neutral base deep-merged with per-theme overrides via `objectMerge`); named themes keep
 their color identities. Every themed story registers one of the maps as its
 `theme` control (configureStoryControls) and defaults to the `light` key, so the default render is
-styled instead of vanilla; `none` keeps the empty config, and the stories whose plays pin the
-unstyled contract pass `args: { theme: 'none' }` explicitly. `SampleThemes` additionally carries a
-per-theme `motion` block (speed/easing personality: minimal snappy, retro stepped, cozy slow) and
-`colors.primary` per theme; hover/focus-visible interaction states come from the opt-in stylesheet
-(see [Motion & tokens](#motion--tokens)), skinned per theme by `--presource-accent`/`--presource-hover`.
+styled instead of vanilla; `none` keeps the empty config, and the stories whose plays pin
+the unstyled contract pass `args: { theme: 'none' }` explicitly. `SampleThemes` additionally carries a
+per-theme `motion` block (speed/easing personality: minimal snappy, retro stepped, cozy slow),
+`colors.primary` per theme, a soft `shadow` elevation on light/dark (the MUI 1dp float), and
+`colors.hover` tints on the dark/toned palettes (a white/accent tint where the shipped
+rgba(0,0,0,0.06) default would be invisible); hover/focus-visible interaction states come from the
+opt-in stylesheet (see [Motion & tokens](#motion--tokens)), skinned per theme by
+`--presource-accent`/`--presource-hover`.
 
 ### Motion & tokens
 
@@ -281,23 +301,29 @@ states. The sheet has three jobs:
 | `--presource-hover` | `rgba(0, 0, 0, 0.06)` | stylesheet hover tint |
 | `--presource-info` / `--presource-success` / `--presource-warning` / `--presource-error` | `#2563eb` / `#15803d` / `#b45309` / `#b91c1c` | reserved for consumer CSS (e.g. `[data-variant='error']`); `<Theme theme={{ colors: { info, success, warning, error } }}>` republishes them per provider. `Message`'s own tint reads the theme keys directly, so an untokened theme stays style-free |
 
-2. **Keyframes:** `presource-panel-enter` (fade + 4px rise). `Tabs` remounts its panel
-   (`key={value}`) per selection, so the enter animation replays on every tab change. A missing
-   keyframe name simply animates nothing — no error without the import.
+2. **Keyframes:** `presource-panel-enter` (fade + 4px rise; Tabs remounts its panel `key={value}`
+   per selection, so the enter animation replays on every tab change), `presource-spin` (360°
+   rotation — Spinner's ring), `presource-indeterminate` (edge-to-edge band sweep for
+   `[data-indeterminate] > div`). A missing keyframe name simply animates nothing — no error
+   without the import.
 3. **Interaction rules** on stable hooks: `[role='tab']:hover:not([disabled]):not([data-selected])`,
-   `:focus-visible` rings, `[data-open] > button:hover`, plus a `prefers-reduced-motion` kill
-   switch. The one bare-element rule is `button:not([disabled]) { cursor: pointer }` — the hand
-   cursor cannot come from the derivation (`buttonStyle` returns `{}` for an untokened theme, which
-   is what pins the unstyled contract) and `Button` publishes no hook to key on; `[disabled]` is
-   excluded so a disabled control stops looking clickable. (Tabs/Accordion already set
-   `cursor: 'pointer'` in their own inline resets, which agree with the rule.)
+   `[role='option']:hover` / `[data-active='true']` (combobox rows), `:focus-visible` rings (tab,
+   accordion header, switch track via `[role='switch']:focus-visible [data-switch-track]`),
+   `[data-open] > button:hover`, a generic `button:not([disabled]):hover` tint (the bare Button's
+   only hover affordance — no hook exists to key on), the indeterminate-progress band animation,
+   plus a `prefers-reduced-motion` kill switch covering every animation/transition the package
+   ships or derives. The one bare-element rule is `button:not([disabled]) { cursor: pointer }` —
+   the hand cursor cannot come from the derivation (`buttonStyle` returns `{}` for an untokened
+   theme, which is what pins the unstyled contract) and `Button` publishes no hook to key on;
+   `[disabled]` is excluded so a disabled control stops looking clickable. (Tabs/Accordion already
+   set `cursor: 'pointer'` in their own inline resets, which agree with the rule.)
    Plain rules lose to inline styles (stylesheet < inline), so the rules that fight
-   component-owned inline defaults — both hover tints and both reduced-motion overrides — carry
-   `!important`. The hover tint is scoped `:not([data-selected])` so it never replaces a themed
-   selected fill. The SELECTED-TAB ACCENT is deliberately NOT a sheet rule: it is a component
-   inline default (`color: accentColor ?? var(--presource-accent, #2563eb)` on the active tab —
-   the `accentColor` primitive when given, else the var chain) — a stylesheet `!important` there
-   would also stomp inline derived colors (highContrast's inverted active tab).
+   component-owned inline defaults — the contested hover tints and the reduced-motion overrides —
+   carry `!important`. The hover tint is scoped `:not([data-selected])` so it never replaces a
+   themed selected fill. The SELECTED-TAB ACCENT is deliberately NOT a sheet rule: it is a
+   component inline default (`color: accentColor ?? var(--presource-accent, #2563eb)` on the
+   active tab — the `accentColor` primitive when given, else the var chain) — a stylesheet
+   `!important` there would also stomp inline derived colors (highContrast's inverted active tab).
    `src/styles/presource.test.ts` pins the `!important` intent (vitest never loads the sheet, so
    nothing else exercises the cascade).
 
@@ -320,11 +346,32 @@ import { Input, Dropdown, RadioBox, Checkbox, CheckboxGroup, Switch, Textarea, F
 </FormField>;
 ```
 
-- `Input` — derives via `controlStyle`, under a structural `width: 100%` default (a field takes the maximum size its container gives it, not the browser's ~20-character default; a consumer `style={{ width }}` still wins). `staticLabel?: boolean` lays the `label` out: `true` stacks it above the field, `false` (the default) overlays it on the field's own text line and lifts it onto the top border edge while the field is focused or filled (the Material pattern). The layout is component-owned STRUCTURE (the Tabs/Accordion/Message carve-out — the field's 100% width, a `staticLabel` flex column with a structural 0.25rem gap floor; the floating host a block-level `position: relative` flex row and its label `position: absolute`, `top: 50%` → `0` with `translateY(-50%)`, `pointer-events: none`, transition on the `--presource-motion-fast`/`--presource-ease-standard` chain), so it holds under `none`; tokens only skin it (`floatingLabelStyle`). `placeholder` is suppressed while the label rests, so the two never compete. The `<label>` wraps the control in both modes (implicit association => accessible name). Hooks: `data-floating-label`, `data-state="resting|floated"`. Its single story is control-driven (`theme`, `staticLabel`) and plays the resting → focused → filled walk.
+- `Input` — derives via `controlStyle` (and `controlFocusStyle` while focused: the composed border
+  re-tints to the accent, the MUI outlined-field focus ring), under a structural `width: 100%`
+  default (a field takes the maximum size its container gives it, not the browser's ~20-character
+  default; a consumer `style={{ width }}` still wins) plus a border-color transition on the motion
+  tokens. `staticLabel?: boolean` lays the `label` out: `true` stacks it above the field, `false`
+  (the default) overlays it on the field's own text line and lifts it onto the top border edge while
+  the field is focused or filled (the Material pattern). The layout is component-owned STRUCTURE
+  (the Tabs/Accordion/Message carve-out — the field's 100% width, a `staticLabel` flex column with a
+  structural 0.25rem gap floor; the floating host a block-level `position: relative` flex row and
+  its label `position: absolute`, `top: 50%` → `0` with `translateY(-50%)`, `pointer-events: none`,
+  transition on the `--presource-motion-fast`/`--presource-ease-standard` chain), so it holds under
+  `none`; tokens only skin it (`floatingLabelStyle`). `placeholder` is suppressed while the label
+  rests, so the two never compete. The `<label>` wraps the control in both modes (implicit
+  association => accessible name). Hooks: `data-floating-label`, `data-state="resting|floated"`.
+  Its single story is control-driven (`theme`, `staticLabel`) and plays the resting → focused →
+  filled walk.
 - `Dropdown` / `RadioBox` — the other two of the pre-existing trio; Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element. Dropdown derives via `controlStyle`; RadioBox via `accentStyle`.
 - `Checkbox` — `<input type="checkbox">`; `onChange(checked, event)`; `indeterminate` mirrors to `data-indeterminate`. Derives via `accentStyle`. Hooks: `data-checked`, `data-disabled`, `data-indeterminate`.
 - `CheckboxGroup` — `options: { label, value, disabled? }[]`, `values`, `onChange(values)`, `orientation?`. Derives via `groupStyle` (structural flex + gap padding/2). Hooks: `data-checked` per option, `data-orientation` on the root.
-- `Switch` — `<button>`; `checked` + `onChange(checked, event)`. Derives via `buttonStyle` + `accentStyle`. Hook: `data-checked`.
+- `Switch` — `<button>`; `checked` + `onChange(checked, event)`. STRUCTURAL anatomy (the
+  Progress/Spinner carve-out): a 2rem×1rem track pill with a 0.75rem knob circle that translates
+  to the trailing edge on check (transition on the motion tokens), beside the `label` text — the
+  button is an inline-flex row, the track/knob pair aria-hidden (the button's accessible name is
+  the label via `aria-label`). Token skin: unchecked track = `background`, knob = `color`; checked
+  track = the accent, knob = the contrast-paired foreground (`accentStyle` also lands on the
+  button). Hooks: `data-checked`, `data-switch-track`, `data-switch-knob`.
 - `Textarea` — `autoGrow` + `maxRows` clamp (line-height derived). Derives via `controlStyle`. Hook: `data-autosize`.
 - `FormField` — wrapper publishing validity. Derives via `fieldStyle` (structural column + gap padding/4). Hooks: `data-required`, `data-invalid`.
 
@@ -366,12 +413,21 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
 'backdrop' | 'button'` is exported; the helper modules are internal (not in the barrel).
 
 - `Modal` — `open`, `onClose(reason)`, `title?`, `dismissable?`, `returnFocus?` (default true),
-  `backdropClassName/backdropStyle`. Derives via `surfaceStyle` (panel) + `backdropStyle` (scrim). Hooks: wrapper `data-overlay="modal"` + `data-state="open|closed"`, backdrop `data-backdrop`.
+  `backdropClassName/backdropStyle`. STRUCTURE (the MUI Modal anatomy, component-owned): the portal
+  wrapper is the fixed viewport-covering layer (`overlayLayerStyle`), the backdrop the inset:0 scrim
+  child, and the panel a centered flex cell between them — a modal covers the viewport, dims the
+  page and centers its dialog under every theme including 'none'. The header row (h2 grows, ×
+  close glyph pinned trailing) is always rendered. Panel derives via `surfaceStyle` (with
+  maxWidth/maxHeight/overflow paper behaviour), scrim via `backdropStyle`. Hooks: wrapper
+  `data-overlay="modal"` + `data-state="open|closed"`, backdrop `data-backdrop`.
 - `Popover` (+ `Menu` alias, `MenuProps`) — `trigger?`, `anchor?: HTMLElement | null`, `placement?`,
   controlled `open?/onOpenChange?` or uncontrolled `defaultOpen?`. Derives via `surfaceStyle`. Hooks: `data-overlay="popover"`, `data-state`, `data-placement`.
 - `Tooltip` — `content`, `placement?`, `delayMs?`. Derives via `tooltipStyle`. Hooks: `data-overlay="tooltip"`, `data-state`, `data-placement`.
-- `Drawer` — `open`, `onClose()`, `side?: 'left' | 'right'` (default right), backdrop props. Derives
-  via `drawerStyle` (inner-side composed border) + `backdropStyle`. Hooks: wrapper `data-overlay="drawer"` + `data-side` + `data-state`, backdrop `data-backdrop`.
+- `Drawer` — `open`, `onClose()`, `side?: 'left' | 'right'` (default right), backdrop props.
+  STRUCTURE (the Modal carve-out): the same fixed viewport layer, with the panel anchored to its
+  SIDE (inset-block 0, the named side 0, maxWidth 80vw, internal scroll) over the inset:0 scrim.
+  Panel derives via `drawerStyle` (inner-side composed border) + `backdropStyle` for the scrim.
+  Hooks: wrapper `data-overlay="drawer"` + `data-side` + `data-state`, backdrop `data-backdrop`.
 
 ### Feedback
 
@@ -381,8 +437,11 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
 - `ToastProvider` + `useToast()` + `ToastViewport` — one queue per provider: `show(toast) => id`,
   `dismiss(id)`, `list: ToastItem[]`. `ToastInput = { message, tone?, durationMs? (default 4000, 0 =
   sticky), onDismiss? }`; items add `id` + `state: 'open' | 'closed'` (closed items linger 200ms).
-  Render `<ToastViewport />` once under the provider. Derives via `surfaceStyle`. Hooks: `data-toast-viewport`,
-  per toast `data-tone`, `data-state`.
+  Render `<ToastViewport />` once under the provider. The viewport is the STRUCTURAL bottom-right
+  stack (MUI Snackbar anchor — fixed, `bottom/right: 1rem`, flex column, `pointerEvents: 'none'`
+  with `'auto'` re-enabled per toast, z-index 1100 above the overlay layer's 1000), portaled to
+  document.body. The toast surface derives via `surfaceStyle` + the tone's hue as a leading
+  `borderLeft` (`toastSurface`). Hooks: `data-toast-viewport`, per toast `data-tone`, `data-state`.
 - `Message` — `variant?: 'neutral' | 'info' | 'success' | 'warning' | 'error'` (`MessageVariant`,
   default `neutral`), `role?: 'alert' | 'status'` (polite default), `onDismiss?` renders a `×`
   marker on the trailing edge (accessible name `Dismiss Message`; the glyph carries none). Derives
@@ -400,11 +459,20 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
   and every interaction state via the `--presource-*` custom properties. **Not theme-reachable:**
   the row layout and the marker's placement — those are consumer territory through
   `className`/`style` or CSS on the hooks. Hooks: `data-variant`, `data-message-dismiss`.
-- `Badge` — `tone?`, `dot?` (empty marker). Derives via `badgeStyle`. Hook: `data-tone`.
-- `Spinner` — `label?` (accessible name); emits no ring — the derivation/className supplies motion.
-  Derives via `spinnerStyle`.
-- `Progress` — `value?`/`max?`; omitted `value` means indeterminate. Derives via `progressStyle`. Hook:
-  `data-indeterminate`.
+- `Badge` — `tone?`, `dot?` (empty marker). Derives via `badgeStyle(theme, tone)`: a toned badge
+  fills with the semantic hue and pairs a contrast-picked foreground; `neutral` keeps the base
+  surface. Hook: `data-tone`.
+- `Spinner` — `label?` (accessible name). STRUCTURAL ring (the Switch/Progress carve-out): an
+  aria-hidden `1em` circle span with a `currentColor` edge and transparent top arc, animated by
+  `presource-spin` — it reads as a spinner under every theme including 'none', and paints in the
+  status text's color (currentColor) without any derivation. The theme sizes it (fontSize token
+  scales ring + text together via spinnerStyle on the root). Hook: `data-spinner-ring`.
+- `Progress` — `value?`/`max?`; omitted `value` means indeterminate. STRUCTURAL well + band
+  anatomy: the well is a relative, overflow-hidden, rounded track; the band an absolutely
+  anchored leading-edge fill whose width is the clamped value fraction (`progressFillStyle` —
+  accent color + width transition on the motion tokens). The indeterminate spell publishes
+  `data-indeterminate` for the sheet's sweep animation. Hooks: `data-indeterminate`,
+  `data-switch-*` siblings follow the same naming.
 
 ### Navigation
 

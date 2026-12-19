@@ -87,7 +87,8 @@ export const Input = asStory({
         await expect(input.placeholder).toBe('');
 
         // Focused: lifted onto the top border edge, small, accent-colored, background chip punching
-        // the line — and the placeholder is free to show.
+        // the line — and the placeholder is free to show. The field's own composed border re-tints
+        // to the accent too (controlFocusStyle — the MUI outlined-field focus ring).
         await $user.click(input);
         await expect(labelNode.getAttribute('data-state')).toBe('floated');
         await expect(labelNode.style.top).toBe('0px');
@@ -96,6 +97,7 @@ export const Input = asStory({
         await expect(labelNode.style.background).toBe('#ffffff');
         await expect(labelNode.style.paddingLeft).toBe('0.25rem');
         await expect(input.placeholder).toBe('you@example.com');
+        await expect(input.style.borderColor).toBe('#2563eb');
 
         // Typed into, then left: still lifted because the field is FILLED, and no longer accent —
         // the accent belongs to focus alone.

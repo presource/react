@@ -33,7 +33,8 @@ meta.args = { ...meta.args, theme: 'light' };
 
 export default meta;
 
-// Storybook — pins the UNSTYLED contract, hence the explicit 'none' arg over the 'light' default.
+// Storybook — pins the contract under the 'none' theme: the status role/name, the structural
+// ring anatomy, and no token-derived skin.
 export const Spinner = asStory({
     args: { theme: 'none' },
     play: async () => {
@@ -46,13 +47,21 @@ export const Spinner = asStory({
         const second = screen.getByRole('status', { name: 'Saving' });
         await expect(second.textContent).toBe('Custom text');
 
-        // Unstyled-by-default: no ring, no style attribute.
-        await expect(first.getAttribute('style')).toBe(null);
+        // The structural ring (the Switch/Progress carve-out): 1em circle, currentColor edge
+        // with a transparent top arc, the presource-spin animation — present under 'none' too,
+        // with no fontSize declaration on the root (un-themed => no token-derived sizing).
+        const ring = first.querySelector('[data-spinner-ring]') as HTMLElement;
+        await expect(ring.getAttribute('aria-hidden')).toBe('true');
+        await expect(ring.style.width).toBe('1em');
+        await expect(ring.style.borderRadius).toBe('50%');
+        await expect(ring.style.borderTopColor).toBe('transparent');
+        await expect(ring.getAttribute('style')).toContain('presource-spin');
+        await expect(first.style.fontSize).toBe('');
     }
 });
 
 // Themed variant: the 'light' sample's base fontSize lands through spinnerStyle's derivation
-// (1rem under the light sample).
+// (1rem under the light sample) — the ring (1em) and the text scale with it.
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {

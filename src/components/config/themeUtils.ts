@@ -121,6 +121,24 @@ export const controlStyle = (theme: ThemeConfig): CSSProperties => {
     };
 };
 
+// The FOCUSED control skin (Input/Textarea/suggest input): the MUI outlined-field focus ring —
+// the composed border RE-TINTS to the accent (accentColor ?? colors.primary, the same pair the
+// choice controls use) at 2× the base border width, keeping the base radius. Undefined border
+// pieces pass through untouched (an untokened theme focuses with no visual change — the unstyled
+// contract holds).
+export const controlFocusStyle = (theme: ThemeConfig): CSSProperties => {
+    const accent = accentOf(theme);
+    const border = borderOf(theme, accent);
+    return {
+        ...(accent !== undefined &&
+            border !== undefined && {
+                border,
+                outline: 'none'
+            }),
+        ...(accent === undefined && { outline: 'none' })
+    };
+};
+
 // Floating (Material-style) label — the token-derived half; the component owns the structural half
 // (position/inset/transform/pointer-events). `resting` sits ON the control's text line: base
 // fontSize, base text color and the CONTROL's inline padding (padding/2, the same value
@@ -137,13 +155,13 @@ export const floatingLabelStyle = (
         ? {
               color: theme.color,
               fontSize: theme.fontSize !== undefined ? rem(theme.fontSize) : undefined,
-              paddingLeft: theme.padding !== undefined ? rem(theme.padding / 2) : undefined
+              paddingLeft: theme.padding !== undefined ? rem(theme.padding / HALF_INLINE) : undefined
           }
         : {
               color: focused ? accentOf(theme) ?? theme.color : theme.color,
               fontSize: theme.fontSize !== undefined ? rem(theme.fontSize - SMALL_FONT_STEP) : undefined,
-              paddingLeft: theme.padding !== undefined ? rem(theme.padding / 4) : undefined,
-              paddingRight: theme.padding !== undefined ? rem(theme.padding / 4) : undefined,
+              paddingLeft: theme.padding !== undefined ? rem(theme.padding / HALF_BLOCK) : undefined,
+              paddingRight: theme.padding !== undefined ? rem(theme.padding / HALF_BLOCK) : undefined,
               background: theme.background
           };
 
@@ -154,18 +172,18 @@ export const accentStyle = (theme: ThemeConfig): CSSProperties => ({
 });
 
 // CheckboxGroup container: the layout intent (horizontal flex strip) with the gap derived from
-// the base padding (padding / 2).
+// the base padding (the inline step — 8px under a 1rem token).
 export const groupStyle = (theme: ThemeConfig): CSSProperties => ({
     display: 'flex',
-    gap: theme.padding !== undefined ? rem(theme.padding / 2) : undefined
+    gap: theme.padding !== undefined ? rem(theme.padding / HALF_INLINE) : undefined
 });
 
 // FormField container: stacked column with the label/hint/error gap derived from the base
-// padding (padding / 4).
+// padding (the block step — 4px under a 1rem token).
 export const fieldStyle = (theme: ThemeConfig): CSSProperties => ({
     display: 'flex',
     flexDirection: 'column',
-    gap: theme.padding !== undefined ? rem(theme.padding / 4) : undefined
+    gap: theme.padding !== undefined ? rem(theme.padding / HALF_BLOCK) : undefined
 });
 
 // Full padded surface (Modal panel, Popover, Toast): base background/color, composed
@@ -295,20 +313,33 @@ export const badgeStyle = (theme: ThemeConfig, tone?: 'neutral' | 'info' | 'ok' 
 // Spinner: the icon carrier — sized by the base fontSize (the glyph scales with it) and animated
 // on the token chain (rotation at the `normal` duration, linear, infinite). The animation NAME
 // references the shipped @keyframes; without the opt-in import it resolves to nothing (no error,
-// no spin), which keeps the unstyled contract. The consumer's style/className own the ring glyph
-// itself (borderIconClassName patterns).
-export const spinnerStyle = (theme: ThemeConfig): CSSProperties => ({
-    fontSize: theme.fontSize !== undefined ? rem(theme.fontSize) : undefined,
-    animation:
-        'presource-spin var(--presource-motion-normal, 200ms) linear infinite'
-});
+// no spin), which keeps the unstyled contract. The animation rides WITH the fontSize token: an
+// untokened theme yields {} entirely (the pinned bare-spinner contract), and the consumer's
+// style/className own the ring glyph itself.
+export const spinnerStyle = (theme: ThemeConfig): CSSProperties =>
+    theme.fontSize === undefined
+        ? {}
+        : {
+              fontSize: rem(theme.fontSize),
+              animation: 'presource-spin var(--presource-motion-normal, 200ms) linear infinite'
+          };
 
 // Progress bar: a themed track — height derived as half the base padding (8px under 1rem), radius
-// from the base borderRadius, the track surface from the border token pair (a muted well to read
-// the fill against: borderColor at quarter opacity composes a translucent band via color-mix; a
-// theme without color-mix support keeps the opaque borderColor well, still a legible track).
+// from the base borderRadius, and a translucent well to read the fill against: the borderColor
+// primitive at 25% alpha, computed by hex parsing (sample themes are hex; a non-hex border color
+// keeps the opaque edge, still a legible track). Computed, never a theme key (R1).
+const alphaHex = (fill: string, alpha: number): string | undefined => {
+    const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(fill.trim());
+    if (hex === null) return undefined;
+    const digits = hex[1].length === 3 ? hex[1].split('').map((c) => c + c).join('') : hex[1];
+    const r = parseInt(digits.slice(0, 2), 16);
+    const g = parseInt(digits.slice(2, 4), 16);
+    const b = parseInt(digits.slice(4, 6), 16);
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+};
+
 export const progressStyle = (theme: ThemeConfig): CSSProperties => {
-    const well = theme.borderColor !== undefined ? `color-mix(in srgb, ${theme.borderColor} 25%, transparent)` : undefined;
+    const well = theme.borderColor !== undefined ? alphaHex(theme.borderColor, 0.25) ?? theme.borderColor : undefined;
     return {
         height: theme.padding !== undefined ? rem(theme.padding / 2) : undefined,
         borderRadius: theme.borderRadius !== undefined ? rem(theme.borderRadius) : undefined,

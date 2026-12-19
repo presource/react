@@ -383,9 +383,10 @@ export const ThemeMerge = asStory({
     play: async () => {
         await $user.click(inputEl());
         const input = inputEl();
-        // Theme-derived key lands (controlStyle: half-base padding on both axes); the overlapping
-        // key takes the consumer's value.
-        await expect(input.style.padding).toBe('0.5rem 0.5rem');
+        // Theme-derived key lands (controlStyle: half-base padding on both axes — happy-dom's
+        // cssstyle collapses the equal pair to the single value); the overlapping key takes the
+        // consumer's value.
+        await expect(input.style.padding).toBe('0.5rem');
         await expect(input.style.fontSize).toBe('30px');
         await expect(input.style.color).toBe('red');
         // Popup and rows take their own derivations (the borderSize override widens the popup's

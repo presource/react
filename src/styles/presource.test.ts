@@ -17,13 +17,17 @@ const readCss = (): string =>
     readFileSync(resolve(dirname(expect.getState().testPath as string), 'presource.css'), 'utf-8');
 
 describe('presource.css interaction cascade guard', () => {
-    it('hover tints (tab + accordion header + option rows) carry !important so they beat inline background:none', () => {
+    it('hover tints (tab + accordion header + option rows + generic button) carry the right importance split', () => {
         const css = readCss();
-        // Exactly three hover/active rules share the tint declaration: [role=tab]:hover (scoped
-        // :not([data-selected])), [data-open] > button:hover, and the two option rules. Counting
-        // pins them — a toContain would pass with one.
+        // Exactly four rules paint the hover token with !important (they fight inline
+        // background:'none' defaults): [role=tab]:hover (scoped :not([data-selected])),
+        // [data-open] > button:hover, and the two option rules. The generic button hover is
+        // deliberately NOT !important (nothing inline fights it; weak specificity is the contract)
+        // — counting pins both facts.
         const tints = css.match(/background: var\(--presource-hover\) !important;/g) ?? [];
         expect(tints.length).toBe(4);
+        const weakTints = css.match(/background: var\(--presource-hover\);/g) ?? [];
+        expect(weakTints.length).toBe(1);
     });
 
     it('reduced-motion overrides carry !important so they beat inline animation/transition', () => {

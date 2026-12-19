@@ -160,11 +160,19 @@ export const StickyStays = asTestStory(async () => {
 
 // ThemedToast: the derived surface lands on every toast node (the theme styling channel), with
 // an inline primitive config (borderColor + borderSize compose the border at render time, R5) so
-// the pinned border is distinct from every sample's.
+// the pinned border is distinct from every sample's. The toned toast also carries its hue as a
+// leading edge (the ok tone maps to colors.success): the left edge takes the hue while the other
+// three keep the base border — assert the edges individually because the differing left edge
+// makes the `border` shorthand read empty.
 export const ThemedToast = asStory({
-    args: { theme: { borderColor: 'red', borderSize: 0.125 } },
+    args: { theme: { borderColor: 'red', borderSize: 0.125, colors: { success: '#15803d' } } },
     play: async () => {
         await click('ShowSticky');
-        await expect(toastOf('Sticky saved')?.style.border).toBe('0.125rem solid red');
+        const toast = toastOf('Sticky saved');
+        await expect(toast?.style.borderTop).toBe('0.125rem solid red');
+        await expect(toast?.style.borderRight).toBe('0.125rem solid red');
+        await expect(toast?.style.borderBottom).toBe('0.125rem solid red');
+        // The 'ok' tone's success hue composes the leading edge at 4× the base border width.
+        await expect(toast?.style.borderLeft).toBe('0.5rem solid #15803d');
     }
 });

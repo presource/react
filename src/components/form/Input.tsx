@@ -5,7 +5,7 @@ import React from 'react';
 // minus border width, HALF base padding, base fontSize — all in rem (R3/R4), no `input` key.
 // fieldStyle is the static label's stacked column and floatingLabelStyle the floating one's two
 // states; both read the SAME primitives, no `input`/`label` key anywhere.
-import { controlStyle, fieldStyle, floatingLabelStyle, rem, useTheme } from '../config';
+import { controlFocusStyle, controlStyle, fieldStyle, floatingLabelStyle, rem, useTheme } from '../config';
 import { useStateHook } from '../../hooks';
 
 // The label lift animates on the same custom-property chain as the tab/accordion transitions (R5):
@@ -24,8 +24,11 @@ const LABEL_TRANSITION =
 // ABOVE it, the default (false) overlays the label on the field's text line so it can lift onto the
 // top edge — and that host is a block-level flex row for the same reason, so the field's percentage
 // width has something to resolve against. The gap floor is a rem number (R4) — a bare number would
-// render as px.
-const INPUT_DEFAULT: React.CSSProperties = { width: '100%' };
+// render as px. The border transition animates the focus ring swap at the theme's configured speed.
+const INPUT_DEFAULT: React.CSSProperties = {
+    width: '100%',
+    transition: 'border-color var(--presource-motion-fast, 120ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))'
+};
 const STATIC_LABEL_DEFAULT: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
 const STATIC_LABEL_GAP_FLOOR = rem(0.25);
 const FLOATING_HOST_DEFAULT: React.CSSProperties = { display: 'flex', position: 'relative' };
@@ -66,9 +69,6 @@ export const Input = React.memo((props: InputProps) => {
     const { label, staticLabel = false, style, onFocus, onBlur, onChange, ...rest } = props;
 
     const theme = useTheme();
-    // Structural width first, then the theme's control skin, then the consumer — a consumer
-    // `style={{ width }}` still wins over the 100% default.
-    const mergedStyle = { ...INPUT_DEFAULT, ...controlStyle(theme), ...style };
 
     // The floating label distinguishes FOCUSED (lifted + accent) from merely FILLED (lifted, base
     // color), so focus is tracked locally and the value read from `value` when the consumer controls
@@ -77,6 +77,13 @@ export const Input = React.memo((props: InputProps) => {
     const typedHook = useStateHook(props.defaultValue !== undefined ? String(props.defaultValue) : '');
     const focused = focusedHook();
     const filled = (props.value !== undefined ? String(props.value) : typedHook()) !== '';
+
+    // Structural width first, then the theme's control skin, then the FOCUSED accent skin while
+    // the field holds focus, then the consumer — a consumer `style={{ width }}` still wins over
+    // the 100% default, and over the focus ring where it names a key.
+    const mergedStyle = focused
+        ? { ...INPUT_DEFAULT, ...controlStyle(theme), ...controlFocusStyle(theme), ...style }
+        : { ...INPUT_DEFAULT, ...controlStyle(theme), ...style };
 
     // The consumer's own handlers run after the local bookkeeping, never instead of it.
     const controlProps = {
