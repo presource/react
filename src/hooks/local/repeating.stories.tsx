@@ -1,6 +1,6 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { HeadlessButton, HeadlessButtonProps, useRepeatingHook, useStateHook } from '@presource/react';
+import { Button, ButtonProps, SampleThemes, Theme, useRepeatingHook, useStateHook } from '@presource/react';
 import { $dom, asTestStory } from '@presource/test';
 
 const record = {
@@ -21,14 +21,19 @@ const meta: Meta = {
 
         record.count++;
 
-        const props: HeadlessButtonProps = {
+        const props: ButtonProps = {
             label: state().toString(),
             onClick: () => {
                 stopHook();
             }
         };
 
-        return <HeadlessButton {...props} />;
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
+        return (
+            <Theme theme={SampleThemes.light}>
+                <Button {...props} />
+            </Theme>
+        );
     })
 };
 

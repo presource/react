@@ -1,31 +1,251 @@
+import { objectMerge } from '@presource/core';
 import type { ThemeConfig } from './theme';
 
-// Sample themejson presets, shared by component stories: Button's control today, the form
-// components' controls now, and any component that grows a theme option later (pass the same map
-// to configureStoryControls). 'none' keeps the unstyled headless contract — it is the default
-// option so default-args test runs assert the bare controls. Extra non-component keys (colors)
-// demonstrate that ThemeConfig is open JSON.
+// Sample themejson presets, shared by component stories: every themed family registers this map as
+// its `theme` story control (configureStoryControls), and the story metas default to the 'light'
+// key so the default render is styled instead of vanilla. 'none' stays the empty config — it pins
+// the unstyled contract for the stories whose plays assert bare controls. Extra non-component keys
+// (colors) demonstrate that ThemeConfig is open JSON.
+//
+// Layering: `base` carries the FULL key set at neutral light values (the keys pinned by the
+// LightTheme plays: button/input/dropdown borders + radii + paddings, radio accentColor), and each
+// named sample is base + the overrides that make it distinct — objectMerge deep-merges, later
+// layers win — so every sample sets real values for every key its components read without
+// repeating the whole table per theme.
+const layer = (...themes: ThemeConfig[]): ThemeConfig =>
+    themes.reduce((merged, theme) => objectMerge(merged, theme), {});
+
+const base: ThemeConfig = {
+    button: { background: '#ffffff', color: '#111827', border: '1px solid #d1d5db', borderRadius: 6, padding: '6px 12px', fontSize: 14 },
+    input: { border: '1px solid #d1d5db', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+    dropdown: { border: '1px solid #d1d5db', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+    radio: { accentColor: '#2563eb' },
+    checkbox: { accentColor: '#2563eb' },
+    checkboxGroup: { display: 'flex', gap: 8 },
+    switch: { accentColor: '#2563eb' },
+    textarea: { border: '1px solid #d1d5db', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+    field: { display: 'flex', flexDirection: 'column', gap: 4 },
+    suggest: { border: '1px solid #d1d5db', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+    suggestList: { background: '#ffffff', border: '1px solid #d1d5db', borderRadius: 4, padding: 4 },
+    suggestOption: { padding: '4px 8px', fontSize: 14 },
+    mention: { border: '1px solid #d1d5db', borderRadius: 4, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+    mentionList: { background: '#ffffff', border: '1px solid #d1d5db', borderRadius: 4, padding: 4 },
+    toast: { background: '#ffffff', color: '#111827', border: '1px solid #d1d5db', borderRadius: 6, padding: '8px 12px', fontSize: 14 },
+    alert: { background: '#ffffff', color: '#111827', border: '1px solid #d1d5db', borderRadius: 6, padding: '8px 12px', fontSize: 14 },
+    badge: { background: '#e5e7eb', color: '#111827', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
+    spinner: { fontSize: 14 },
+    progress: { height: 8, borderRadius: 999 },
+    tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #d1d5db' },
+    tab: { padding: '6px 12px', fontSize: 14 },
+    tabActive: { borderBottom: '2px solid #2563eb' },
+    accordion: { display: 'flex', flexDirection: 'column', gap: 4 },
+    accordionItem: { border: '1px solid #d1d5db', borderRadius: 6 },
+    colors: { primary: '#2563eb' }
+};
+
 export const SampleThemes: { [key: string]: ThemeConfig } = {
+    // The unstyled contract: {} merges over the store defaults, so every scoped key stays empty.
     none: {},
-    light: {
-        button: { background: '#ffffff', color: '#111827', border: '1px solid #d1d5db', borderRadius: 6, padding: '6px 12px', fontSize: 14 },
-        input: { border: '1px solid #d1d5db', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
-        dropdown: { border: '1px solid #d1d5db', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
-        radio: { accentColor: '#2563eb' },
-        colors: { primary: '#2563eb' }
-    },
-    dark: {
+    light: layer(base),
+    dark: layer(base, {
         button: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 6, padding: '6px 12px', fontSize: 14 },
-        input: { border: '1px solid #374151', borderRadius: 4, padding: '4px 8px', fontSize: 14, background: '#111827', color: '#f9fafb' },
-        dropdown: { border: '1px solid #374151', borderRadius: 4, padding: '4px 8px', fontSize: 14, background: '#111827', color: '#f9fafb' },
+        input: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        dropdown: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
         radio: { accentColor: '#60a5fa' },
+        checkbox: { accentColor: '#60a5fa' },
+        switch: { accentColor: '#60a5fa' },
+        textarea: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        suggest: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        suggestList: { background: '#111827', border: '1px solid #374151', borderRadius: 4, padding: 4 },
+        mention: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 4, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+        mentionList: { background: '#111827', border: '1px solid #374151', borderRadius: 4, padding: 4 },
+        toast: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 6, padding: '8px 12px', fontSize: 14 },
+        alert: { background: '#111827', color: '#f9fafb', border: '1px solid #374151', borderRadius: 6, padding: '8px 12px', fontSize: 14 },
+        badge: { background: '#374151', color: '#f9fafb', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
+        tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #374151' },
+        tab: { color: '#9ca3af' },
+        tabActive: { borderBottom: '2px solid #60a5fa', color: '#f9fafb' },
+        accordionItem: { border: '1px solid #374151', borderRadius: 6 },
         colors: { primary: '#60a5fa' }
-    },
-    brand: {
+    }),
+    brand: layer(base, {
         button: { background: '#2563eb', color: '#ffffff', border: 'none', borderRadius: 999, padding: '8px 16px', fontSize: 14, fontWeight: 600 },
         input: { border: '1px solid #2563eb', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
         dropdown: { border: '1px solid #2563eb', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
-        radio: { accentColor: '#2563eb' },
+        textarea: { border: '1px solid #2563eb', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        suggest: { border: '1px solid #2563eb', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        suggestList: { border: '1px solid #2563eb', borderRadius: 4, padding: 4 },
+        mention: { border: '1px solid #2563eb', borderRadius: 4, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+        mentionList: { border: '1px solid #2563eb', borderRadius: 4, padding: 4 },
         colors: { primary: '#2563eb' }
-    }
+    }),
+    highContrast: layer(base, {
+        button: { background: '#000000', color: '#ffffff', border: '2px solid #000000', borderRadius: 0, padding: '6px 14px', fontSize: 14, fontWeight: 700 },
+        input: { background: '#ffffff', color: '#000000', border: '2px solid #000000', borderRadius: 0, padding: '4px 8px', fontSize: 14 },
+        dropdown: { background: '#ffffff', color: '#000000', border: '2px solid #000000', borderRadius: 0, padding: '4px 8px', fontSize: 14 },
+        radio: { accentColor: '#000000' },
+        checkbox: { accentColor: '#000000' },
+        switch: { accentColor: '#000000' },
+        textarea: { background: '#ffffff', color: '#000000', border: '2px solid #000000', borderRadius: 0, padding: '4px 8px', fontSize: 14 },
+        suggest: { background: '#ffffff', color: '#000000', border: '2px solid #000000', borderRadius: 0, padding: '4px 8px', fontSize: 14 },
+        suggestList: { background: '#ffffff', border: '2px solid #000000', borderRadius: 0, padding: 4 },
+        mention: { background: '#ffffff', color: '#000000', border: '2px solid #000000', borderRadius: 0, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+        mentionList: { background: '#ffffff', border: '2px solid #000000', borderRadius: 0, padding: 4 },
+        toast: { background: '#ffffff', color: '#000000', border: '2px solid #000000', borderRadius: 0, padding: '8px 12px', fontSize: 14 },
+        alert: { background: '#ffffff', color: '#000000', border: '2px solid #000000', borderRadius: 0, padding: '8px 12px', fontSize: 14 },
+        badge: { background: '#000000', color: '#ffffff', borderRadius: 0, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
+        spinner: { fontSize: 14, fontWeight: 700 },
+        tabs: { display: 'flex', gap: 4, borderBottom: '2px solid #000000' },
+        tab: { fontSize: 14, fontWeight: 700 },
+        tabActive: { borderBottom: '3px solid #000000' },
+        accordionItem: { border: '2px solid #000000', borderRadius: 0 },
+        colors: { primary: '#000000' }
+    }),
+    pastel: layer(base, {
+        button: { background: '#fbcfe8', color: '#831843', border: '1px solid #f9a8d4', borderRadius: 12, padding: '6px 14px', fontSize: 14 },
+        input: { background: '#fdf2f8', border: '1px solid #f9a8d4', borderRadius: 8, padding: '4px 8px', fontSize: 14 },
+        dropdown: { background: '#fdf2f8', border: '1px solid #f9a8d4', borderRadius: 8, padding: '4px 8px', fontSize: 14 },
+        radio: { accentColor: '#ec4899' },
+        checkbox: { accentColor: '#ec4899' },
+        switch: { accentColor: '#ec4899' },
+        textarea: { background: '#fdf2f8', border: '1px solid #f9a8d4', borderRadius: 8, padding: '4px 8px', fontSize: 14 },
+        suggest: { background: '#fdf2f8', border: '1px solid #f9a8d4', borderRadius: 8, padding: '4px 8px', fontSize: 14 },
+        suggestList: { background: '#fdf2f8', border: '1px solid #f9a8d4', borderRadius: 8, padding: 4 },
+        mention: { background: '#fdf2f8', border: '1px solid #f9a8d4', borderRadius: 8, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+        mentionList: { background: '#fdf2f8', border: '1px solid #f9a8d4', borderRadius: 8, padding: 4 },
+        toast: { background: '#fdf2f8', color: '#831843', border: '1px solid #f9a8d4', borderRadius: 12, padding: '8px 12px', fontSize: 14 },
+        alert: { background: '#fdf2f8', color: '#831843', border: '1px solid #f9a8d4', borderRadius: 12, padding: '8px 12px', fontSize: 14 },
+        badge: { background: '#fbcfe8', color: '#831843', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
+        tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #f9a8d4' },
+        tabActive: { borderBottom: '2px solid #ec4899' },
+        accordionItem: { border: '1px solid #f9a8d4', borderRadius: 12 },
+        colors: { primary: '#ec4899' }
+    }),
+    minimal: layer(base, {
+        button: { background: 'transparent', color: '#374151', border: 'none', borderRadius: 0, padding: '6px 0', fontSize: 14 },
+        input: { background: 'transparent', border: 'none', borderBottom: '1px solid #9ca3af', borderRadius: 0, padding: '4px 0', fontSize: 14 },
+        dropdown: { background: 'transparent', border: 'none', borderBottom: '1px solid #9ca3af', borderRadius: 0, padding: '4px 0', fontSize: 14 },
+        radio: { accentColor: '#6b7280' },
+        checkbox: { accentColor: '#6b7280' },
+        switch: { accentColor: '#6b7280' },
+        textarea: { background: 'transparent', border: 'none', borderBottom: '1px solid #9ca3af', borderRadius: 0, padding: '4px 0', fontSize: 14 },
+        field: { display: 'flex', flexDirection: 'column', gap: 2 },
+        suggest: { background: 'transparent', border: 'none', borderBottom: '1px solid #9ca3af', borderRadius: 0, padding: '4px 0', fontSize: 14 },
+        suggestList: { background: '#ffffff', border: 'none', borderRadius: 0, padding: 0 },
+        suggestOption: { padding: '4px 0', fontSize: 14 },
+        mention: { background: 'transparent', border: 'none', borderBottom: '1px solid #9ca3af', borderRadius: 0, padding: '4px 0', fontSize: 14, minHeight: 34 },
+        mentionList: { background: '#ffffff', border: 'none', borderRadius: 0, padding: 0 },
+        toast: { background: '#ffffff', color: '#374151', border: 'none', borderBottom: '1px solid #9ca3af', borderRadius: 0, padding: '8px 0', fontSize: 14 },
+        alert: { background: 'transparent', color: '#374151', border: 'none', borderBottom: '1px solid #9ca3af', borderRadius: 0, padding: '8px 0', fontSize: 14 },
+        badge: { background: 'transparent', color: '#6b7280', borderRadius: 0, padding: '2px 0', fontSize: 12 },
+        tabs: { display: 'flex', gap: 12, borderBottom: 'none' },
+        tab: { padding: '6px 0', fontSize: 14 },
+        tabActive: { borderBottom: '1px solid #374151' },
+        accordion: { display: 'flex', flexDirection: 'column', gap: 0 },
+        accordionItem: { border: 'none', borderBottom: '1px solid #e5e7eb', borderRadius: 0 },
+        colors: { primary: '#6b7280' }
+    }),
+    retro: layer(base, {
+        button: { background: '#fbbf24', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '6px 12px', fontSize: 14, fontWeight: 700, boxShadow: '3px 3px 0 #451a03' },
+        input: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '4px 8px', fontSize: 14 },
+        dropdown: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '4px 8px', fontSize: 14 },
+        radio: { accentColor: '#b45309' },
+        checkbox: { accentColor: '#b45309' },
+        switch: { accentColor: '#b45309' },
+        textarea: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '4px 8px', fontSize: 14 },
+        suggest: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '4px 8px', fontSize: 14 },
+        suggestList: { background: '#fffbeb', border: '2px solid #451a03', borderRadius: 2, padding: 4 },
+        mention: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+        mentionList: { background: '#fffbeb', border: '2px solid #451a03', borderRadius: 2, padding: 4 },
+        toast: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '8px 12px', fontSize: 14 },
+        alert: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '8px 12px', fontSize: 14 },
+        badge: { background: '#fbbf24', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
+        tabs: { display: 'flex', gap: 4, borderBottom: '2px solid #451a03' },
+        tabActive: { borderBottom: '3px solid #b45309' },
+        accordionItem: { border: '2px solid #451a03', borderRadius: 2 },
+        colors: { primary: '#b45309' }
+    }),
+    nature: layer(base, {
+        button: { background: '#166534', color: '#f0fdf4', border: '1px solid #14532d', borderRadius: 8, padding: '6px 14px', fontSize: 14 },
+        input: { background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 6, padding: '4px 8px', fontSize: 14 },
+        dropdown: { background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 6, padding: '4px 8px', fontSize: 14 },
+        radio: { accentColor: '#16a34a' },
+        checkbox: { accentColor: '#16a34a' },
+        switch: { accentColor: '#16a34a' },
+        textarea: { background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 6, padding: '4px 8px', fontSize: 14 },
+        suggest: { background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 6, padding: '4px 8px', fontSize: 14 },
+        suggestList: { background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 6, padding: 4 },
+        mention: { background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 6, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+        mentionList: { background: '#f0fdf4', border: '1px solid #86efac', borderRadius: 6, padding: 4 },
+        toast: { background: '#f0fdf4', color: '#14532d', border: '1px solid #86efac', borderRadius: 8, padding: '8px 12px', fontSize: 14 },
+        alert: { background: '#f0fdf4', color: '#14532d', border: '1px solid #86efac', borderRadius: 8, padding: '8px 12px', fontSize: 14 },
+        badge: { background: '#bbf7d0', color: '#14532d', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
+        tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #86efac' },
+        tabActive: { borderBottom: '2px solid #16a34a' },
+        accordionItem: { border: '1px solid #86efac', borderRadius: 8 },
+        colors: { primary: '#16a34a' }
+    }),
+    neon: layer(base, {
+        button: { background: '#0a0a0a', color: '#22d3ee', border: '1px solid #22d3ee', borderRadius: 4, padding: '6px 12px', fontSize: 14, textShadow: '0 0 6px #22d3ee' },
+        input: { background: '#0a0a0a', color: '#e0f2fe', border: '1px solid #22d3ee', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        dropdown: { background: '#0a0a0a', color: '#e0f2fe', border: '1px solid #22d3ee', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        radio: { accentColor: '#22d3ee' },
+        checkbox: { accentColor: '#22d3ee' },
+        switch: { accentColor: '#22d3ee' },
+        textarea: { background: '#0a0a0a', color: '#e0f2fe', border: '1px solid #22d3ee', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        suggest: { background: '#0a0a0a', color: '#e0f2fe', border: '1px solid #22d3ee', borderRadius: 4, padding: '4px 8px', fontSize: 14 },
+        suggestList: { background: '#0a0a0a', border: '1px solid #22d3ee', borderRadius: 4, padding: 4 },
+        mention: { background: '#0a0a0a', color: '#e0f2fe', border: '1px solid #22d3ee', borderRadius: 4, padding: '4px 8px', fontSize: 14, minHeight: 34 },
+        mentionList: { background: '#0a0a0a', border: '1px solid #22d3ee', borderRadius: 4, padding: 4 },
+        toast: { background: '#0a0a0a', color: '#22d3ee', border: '1px solid #22d3ee', borderRadius: 4, padding: '8px 12px', fontSize: 14 },
+        alert: { background: '#0a0a0a', color: '#22d3ee', border: '1px solid #22d3ee', borderRadius: 4, padding: '8px 12px', fontSize: 14 },
+        badge: { background: '#164e63', color: '#67e8f9', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
+        spinner: { fontSize: 14, textShadow: '0 0 6px #22d3ee' },
+        tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #164e63' },
+        tab: { color: '#0e7490' },
+        tabActive: { borderBottom: '2px solid #22d3ee', color: '#e0f2fe' },
+        accordionItem: { border: '1px solid #164e63', borderRadius: 4 },
+        colors: { primary: '#22d3ee' }
+    }),
+    corporate: layer(base, {
+        button: { background: '#1e3a5f', color: '#ffffff', border: 'none', borderRadius: 2, padding: '8px 16px', fontSize: 13, fontWeight: 600 },
+        input: { background: '#ffffff', border: '1px solid #94a3b8', borderRadius: 2, padding: '6px 10px', fontSize: 13 },
+        dropdown: { background: '#ffffff', border: '1px solid #94a3b8', borderRadius: 2, padding: '6px 10px', fontSize: 13 },
+        radio: { accentColor: '#1e3a5f' },
+        checkbox: { accentColor: '#1e3a5f' },
+        switch: { accentColor: '#1e3a5f' },
+        textarea: { background: '#ffffff', border: '1px solid #94a3b8', borderRadius: 2, padding: '6px 10px', fontSize: 13 },
+        suggest: { background: '#ffffff', border: '1px solid #94a3b8', borderRadius: 2, padding: '6px 10px', fontSize: 13 },
+        suggestList: { background: '#ffffff', border: '1px solid #94a3b8', borderRadius: 2, padding: 4 },
+        mention: { background: '#ffffff', border: '1px solid #94a3b8', borderRadius: 2, padding: '6px 10px', fontSize: 13, minHeight: 34 },
+        mentionList: { background: '#ffffff', border: '1px solid #94a3b8', borderRadius: 2, padding: 4 },
+        toast: { background: '#ffffff', color: '#0f172a', border: '1px solid #94a3b8', borderRadius: 2, padding: '8px 12px', fontSize: 13 },
+        alert: { background: '#ffffff', color: '#0f172a', border: '1px solid #94a3b8', borderRadius: 2, padding: '8px 12px', fontSize: 13 },
+        badge: { background: '#1e3a5f', color: '#ffffff', borderRadius: 2, padding: '2px 8px', fontSize: 12 },
+        tabs: { display: 'flex', gap: 0, borderBottom: '1px solid #94a3b8' },
+        tab: { padding: '8px 16px', fontSize: 13 },
+        tabActive: { borderBottom: '2px solid #1e3a5f' },
+        accordionItem: { border: '1px solid #94a3b8', borderRadius: 2 },
+        colors: { primary: '#1e3a5f' }
+    }),
+    cozy: layer(base, {
+        button: { background: '#92400e', color: '#fef3c7', border: '1px solid #78350f', borderRadius: 10, padding: '8px 16px', fontSize: 15 },
+        input: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: '6px 10px', fontSize: 15 },
+        dropdown: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: '6px 10px', fontSize: 15 },
+        radio: { accentColor: '#d97706' },
+        checkbox: { accentColor: '#d97706' },
+        switch: { accentColor: '#d97706' },
+        textarea: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: '6px 10px', fontSize: 15 },
+        suggest: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: '6px 10px', fontSize: 15 },
+        suggestList: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: 4 },
+        mention: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: '6px 10px', fontSize: 15, minHeight: 34 },
+        mentionList: { background: '#fffbeb', border: '1px solid #fcd34d', borderRadius: 8, padding: 4 },
+        toast: { background: '#fffbeb', color: '#78350f', border: '1px solid #fcd34d', borderRadius: 10, padding: '8px 12px', fontSize: 15 },
+        alert: { background: '#fffbeb', color: '#78350f', border: '1px solid #fcd34d', borderRadius: 10, padding: '8px 12px', fontSize: 15 },
+        badge: { background: '#fcd34d', color: '#78350f', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
+        tabs: { display: 'flex', gap: 6, borderBottom: '1px solid #fcd34d' },
+        tabActive: { borderBottom: '2px solid #d97706' },
+        accordionItem: { border: '1px solid #fcd34d', borderRadius: 10 },
+        colors: { primary: '#d97706' }
+    })
 };

@@ -1,6 +1,7 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { asTestStory } from '@presource/test';
+import { SampleThemes, Theme } from '@presource/react';
+import { asStory, configureStoryControls } from '@presource/test';
 // BadgeUnit alias: this file's story export takes the name `Badge` (file-name convention), which
 // would shadow the component import (same aliasing rule as Button.stories.tsx).
 import { Badge as BadgeUnit } from './Badge';
@@ -8,31 +9,59 @@ import { Badge as BadgeUnit } from './Badge';
 // Three badges: a toned content badge, an empty toned badge, and a dot marker (children dropped).
 const meta: Meta = {
     title: 'Presource/React/Components/Badge',
-    component: React.memo(() => (
-        <>
-            <BadgeUnit tone="ok">Live</BadgeUnit>
-            <BadgeUnit tone="bad" />
-            <BadgeUnit dot tone="info" />
-        </>
-    ))
+    component: React.memo(({ theme }: { theme?: any }) => {
+        // Dual resolution, same as Button.stories.tsx: the control's value is either a sample key
+        // ('light') or an already-mapped ThemeConfig object.
+        const selected = typeof theme === 'string' ? SampleThemes[theme] : theme;
+
+        return (
+            <Theme theme={selected ?? {}}>
+                <BadgeUnit tone="ok">Live</BadgeUnit>
+                <BadgeUnit tone="bad" />
+                <BadgeUnit dot tone="info" />
+            </Theme>
+        );
+    })
 };
+
+// Sample theme options for the control; same `as any` cast and rationale as Button.stories.tsx.
+configureStoryControls(meta, { theme: SampleThemes } as any);
+
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render; the unstyled-contract story overrides it below.
+meta.args = { ...meta.args, theme: 'light' };
 
 export default meta;
 
-// Storybook
-export const Badge = asTestStory(async () => {
-    // The full contract in one exact assertion: every [data-tone] node with its tone and text.
-    // 'Live' keeps its children; the empty badge and the dot marker render nothing (the dot's
-    // visuals belong to the theme's `badge` key — headless emits none).
-    const badges = Array.from(document.querySelectorAll('[data-tone]')) as HTMLElement[];
-    await expect(
-        badges.map((badge) => [badge.getAttribute('data-tone'), badge.textContent])
-    ).toEqual([
-        ['ok', 'Live'],
-        ['bad', ''],
-        ['info', '']
-    ]);
+// Storybook — pins the UNSTYLED contract, hence the explicit 'none' arg over the 'light' default.
+export const Badge = asStory({
+    args: { theme: 'none' },
+    play: async () => {
+        // The full contract in one exact assertion: every [data-tone] node with its tone and text.
+        // 'Live' keeps its children; the empty badge and the dot marker render nothing (the dot's
+        // visuals belong to the theme's `badge` key — the component emits none).
+        const badges = Array.from(document.querySelectorAll('[data-tone]')) as HTMLElement[];
+        await expect(
+            badges.map((badge) => [badge.getAttribute('data-tone'), badge.textContent])
+        ).toEqual([
+            ['ok', 'Live'],
+            ['bad', ''],
+            ['info', '']
+        ]);
 
-    // Unstyled-by-default: no Theme ancestor and no consumer style => no style attribute.
-    await expect(badges[0].getAttribute('style')).toBe(null);
+        // Unstyled-by-default: no Theme keys and no consumer style => no style attribute.
+        await expect(badges[0].getAttribute('style')).toBe(null);
+    }
+});
+
+// Themed variant: the 'light' sample's `badge` key lands on every badge node (React turns the
+// numeric borderRadius/fontSize into px on the DOM).
+export const Themed = asStory({
+    args: { theme: 'light' },
+    play: async () => {
+        const badges = Array.from(document.querySelectorAll('[data-tone]')) as HTMLElement[];
+        await expect(badges[0].style.background).toBe('#e5e7eb');
+        await expect(badges[0].style.borderRadius).toBe('999px');
+        await expect(badges[0].style.fontSize).toBe('12px');
+    }
 });

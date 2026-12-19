@@ -1,5 +1,5 @@
 import { Meta } from '@storybook/react';
-import { HeadlessButton, HeadlessButtonProps, reactiveComponent } from '@presource/react';
+import { Button, ButtonProps, SampleThemes, Theme, reactiveComponent } from '@presource/react';
 import { $dom, asTestStory, configureStoryControls } from '@presource/test';
 import React from 'react';
 
@@ -7,14 +7,18 @@ import React from 'react';
 const meta: Meta = {
     title: 'Presource/React/Builder/Reactive/Reactive Button',
     // Setting the component
-    component: reactiveComponent((props: HeadlessButtonProps) => {
+    component: reactiveComponent((props: ButtonProps) => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled; the reactive
+        // props (label from the story control) still flow straight through to the Button.
         return (
-            <HeadlessButton
-                {...props}
-                onClick={() => {
-                    props.label = 'Label Changed!';
-                }}
-            />
+            <Theme theme={SampleThemes.light}>
+                <Button
+                    {...props}
+                    onClick={() => {
+                        props.label = 'Label Changed!';
+                    }}
+                />
+            </Theme>
         );
     })
 };

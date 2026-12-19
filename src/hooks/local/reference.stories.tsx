@@ -1,6 +1,6 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { HeadlessButton, HeadlessButtonProps, useReferenceHook } from '@presource/react';
+import { Button, ButtonProps, SampleThemes, Theme, useReferenceHook } from '@presource/react';
 import { $dom, asTestStory } from '@presource/test';
 import { expect } from 'storybook/test';
 
@@ -19,7 +19,7 @@ const meta: Meta = {
 
         record.count++;
 
-        const props: HeadlessButtonProps = {
+        const props: ButtonProps = {
             label: `Increase Counter`,
             onClick: () => {
                 // Increasing the counter
@@ -30,7 +30,12 @@ const meta: Meta = {
             }
         };
 
-        return <HeadlessButton {...props} />;
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
+        return (
+            <Theme theme={SampleThemes.light}>
+                <Button {...props} />
+            </Theme>
+        );
     })
 };
 

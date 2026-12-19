@@ -1,6 +1,6 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { FlexColumn, HeadlessButton, useDelayHook } from '@presource/react';
+import { Button, FlexColumn, SampleThemes, Theme, useDelayHook } from '@presource/react';
 import { $dom, $expect, asTestStory } from '@presource/test';
 import { scriptPause } from '@presource/core';
 
@@ -34,17 +34,20 @@ const ComplexUsage = React.memo(() => {
     };
 
     // The text will display "pending" then it will display "processing"
-    return <HeadlessButton {...props} />;
+    return <Button {...props} />;
 });
 
 const meta: Meta = {
     title: 'Presource/React/Hook/Delay Hook',
     component: React.memo(() => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <FlexColumn>
-                <StandardUsage />
-                <ComplexUsage />
-            </FlexColumn>
+            <Theme theme={SampleThemes.light}>
+                <FlexColumn>
+                    <StandardUsage />
+                    <ComplexUsage />
+                </FlexColumn>
+            </Theme>
         );
     })
 };

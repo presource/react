@@ -17,7 +17,7 @@ export type BadgeProps = React.ComponentPropsWithoutRef<'span'> & {
     dot?: boolean;
 };
 
-// Headless Badge replaces the hand-rolled chips (story-generator Badge, nexus StateChip, tone
+// Badge replaces the hand-rolled chips (story-generator Badge, nexus StateChip, tone
 // modifiers): a span carrying data-tone, themed through the `badge` key.
 export const Badge = React.memo((props: BadgeProps) => {
     const { tone = 'neutral', dot = false, children, style, ...rest } = props;

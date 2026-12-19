@@ -1,7 +1,7 @@
 // components/mention/MentionInput.tsx — the unified rich-text mention input for @presource/react.
 //
 // Unifies the repo's two mention-in-editor variants (the loadscript harness composer's @/# caret
-// popup and underload/react's UniversalTextBox "@" file chips) into one headless component. The
+// popup and underload/react's UniversalTextBox "@" file chips) into one unstyled component. The
 // combobox family (plain-input dropdown suggestions) is a DIFFERENT component (Autosuggest) and is
 // deliberately not merged here.
 //
@@ -24,8 +24,8 @@
 // source, where no label set is known at mount) stay plain text. onChange's `text` projection
 // therefore round-trips back through defaultValue.
 //
-// HEADLESS CONTRACT
-// -----------------
+// STYLING CONTRACT
+// ---------------
 // No emotion/CSS files/classes. Visuals arrive via the Theme: the editor merges the `mention` key
 // of the nearest <Theme> ancestor under nothing (consumer props are absent by design — Theme is
 // the styling channel); the popup merges `mentionList`. Functional layout the component must own

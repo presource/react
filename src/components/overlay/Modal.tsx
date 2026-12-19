@@ -8,11 +8,11 @@ import { lockBodyScroll, pushOverlayLayer, removeOverlayLayer, topOverlayLayer, 
 import type { OverlayLayerEntry } from './stack';
 import type { OverlayCloseReason } from './types';
 
-// Headless Modal — the unified replacement for the ~15 hand-rolled dialogs the repo inventory found
+// Modal — the unified replacement for the ~15 hand-rolled dialogs the repo inventory found
 // (best-in-repo reference: packages/loadscript/harness/src/frontend/ui/dialog.ts). Behaviour ported
 // from that reference: stacked layers with Esc/backdrop acting on the TOP layer only, focus trap +
 // focus restore, ref-counted scroll lock, portal to document.body. Styling contract is this
-// package's headless one (see components/clickable/Button.tsx): no emotion, no CSS, no class
+// package's unstyled one (see components/clickable/Button.tsx): no emotion, no CSS, no class
 // strings — visuals arrive via className/style plus the `modal`/`modalBackdrop` theme keys, and
 // `state` is published as data-state ("open" | "closed") so consumers can target it unstyled.
 export type ModalProps = {

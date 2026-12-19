@@ -1,7 +1,7 @@
 import { Meta } from '@storybook/react';
 import React, { act } from 'react';
-import { Theme, useStateHook } from '@presource/react';
-import { asStory, asTestStory } from '@presource/test';
+import { SampleThemes, Theme, useStateHook } from '@presource/react';
+import { asStory, asTestStory, configureStoryControls } from '@presource/test';
 import { expect, fireEvent, screen } from 'storybook/test';
 import { ToastProvider, ToastViewport, useToast } from './Toast';
 
@@ -39,18 +39,31 @@ const ToastStory = () => {
     );
 };
 
-// This is configuration. `theme` args feed <Theme> so the ThemedToast story can pin the `toast`
-// key; the unthemed stories keep the headless contract (no style attribute on toast nodes).
+// This is configuration. `theme` args feed <Theme> (dual resolution, same as Button.stories.tsx:
+// sample key or mapped ThemeConfig object) so the control styles every toast node by default and
+// the ThemedToast story can still pin the `toast` key with its own inline config.
 const meta: Meta = {
     title: 'Presource/React/Components/Toast',
-    component: React.memo(({ theme }: { theme?: any }) => (
-        <Theme theme={theme ?? {}}>
-            <ToastProvider>
-                <ToastStory />
-            </ToastProvider>
-        </Theme>
-    ))
+    component: React.memo(({ theme }: { theme?: any }) => {
+        const selected = typeof theme === 'string' ? SampleThemes[theme] : theme;
+
+        return (
+            <Theme theme={selected ?? {}}>
+                <ToastProvider>
+                    <ToastStory />
+                </ToastProvider>
+            </Theme>
+        );
+    })
 };
+
+// Sample theme options for the control; same `as any` cast and rationale as Button.stories.tsx.
+configureStoryControls(meta, { theme: SampleThemes } as any);
+
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render. No play below pins the bare-control contract, so no
+// story needs the 'none' override.
+meta.args = { ...meta.args, theme: 'light' };
 
 export default meta;
 
@@ -145,7 +158,8 @@ export const StickyStays = asTestStory(async () => {
     }
 });
 
-// ThemedToast: the `toast` theme key lands on every toast node (headless styling channel).
+// ThemedToast: the `toast` theme key lands on every toast node (the theme styling channel), with
+// an inline config so the pinned border is distinct from every sample's.
 export const ThemedToast = asStory({
     args: { theme: { toast: { border: '2px solid red' } } },
     play: async () => {

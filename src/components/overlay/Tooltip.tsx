@@ -6,7 +6,7 @@ import { useTheme } from '../config';
 import { computeOverlayPosition } from './position';
 import type { OverlayPlacement, ResolvedPosition } from './position';
 
-// Headless Tooltip — the unified replacement for the `title=` attributes scattered through the
+// Tooltip — the unified replacement for the `title=` attributes scattered through the
 // repo. Wraps children in a trigger span whose hover AND focus events schedule the surface after
 // delayMs (default 300); leaving blurs hides it immediately. The surface portals to document.body,
 // carries role="tooltip" + data-state, and positions against the wrapper with the same flip math

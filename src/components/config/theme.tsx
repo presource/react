@@ -1,7 +1,7 @@
 import React from 'react';
 import { localContextStore } from '../../context';
 
-// Theme configuration grabbed from local context, so any headless component under a <Theme>
+// Theme configuration grabbed from local context, so any unstyled component under a <Theme>
 // ancestor can style itself without prop passing. The shape is deliberately open: the scoped keys
 // carry React.CSSProperties for their component family, and any other keys (the themejson) pass
 // through untouched for consumers to read via useTheme().

@@ -3,7 +3,7 @@ import React from 'react';
 // (src/index.ts -> components -> form -> Checkbox.tsx -> src/index.ts). Same rule as Input.tsx.
 import { useTheme } from '../config';
 
-// Headless Checkbox: the family contract of Input.tsx (consumer owns every visual, no emotion, no
+// Checkbox: the family contract of Input.tsx (consumer owns every visual, no emotion, no
 // CSS, no class names of its own). The theme channel is the `checkbox` key of the nearest <Theme>
 // ancestor (../config/theme), merged under the consumer's `style` prop — consumer wins; with no
 // Theme ancestor the read yields undefined and no style attr lands. Owned state is published the
@@ -20,10 +20,10 @@ export type CheckboxProps = Omit<React.ComponentPropsWithoutRef<'input'>, 'onCha
     className?: string;
     style?: React.CSSProperties;
     label?: string;
-    // Set through the component's ref (see HeadlessCheckbox above) and mirrored as
+    // Set through the component's ref (see Checkbox above) and mirrored as
     // data-indeterminate; never forwarded to the input's attribute list.
     indeterminate?: boolean;
-    // The headless signature: the next checked value FIRST, then the native event (the native
+    // The family signature: the next checked value FIRST, then the native event (the native
     // React.ChangeEvent still rides along for event-level needs). Hence the Omit on 'onChange'.
     onChange?: (checked: boolean, event: React.ChangeEvent<HTMLInputElement>) => void;
 };

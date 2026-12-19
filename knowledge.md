@@ -24,8 +24,8 @@ All imports from `@presource/react` — React hooks, context stores, and builder
 ### Builder
 - [Prototype Component](#prototype-component)
 
-### Headless
-- [Headless Button](#headless-button)
+### Base Components
+- [Button](#button)
 - [Flex Row / Flex Column](#flex-row--flex-column)
 
 ### Design System
@@ -85,27 +85,27 @@ function App() {
 
 ---
 
-## Headless
+## Base Components
 
 Unstyled components that replace `@reloaded/headless` inside this package. They import no emotion and
-emit no CSS, no class string and no theme read — every visual is supplied by the consumer through
-`className` / `style`. State the component owns is published as `data-*` attributes so consumers can
-target it without knowing the styling. The themed [Design System](#design-system) families below keep
-the same no-CSS contract but add a `<Theme>` styling channel.
+emit no CSS, no class string — every visual is supplied by the consumer through `className` / `style`
+(or, for Button and the form trio, the `<Theme>` channel documented in the
+[Design System](#design-system) section). State the component owns is published as `data-*`
+attributes so consumers can target it without knowing the styling.
 
-### Headless Button
+### Button
 A raw `<button>` whose content is `label` (children still render when no label is given).
 
 ```tsx
-import { HeadlessButton, headlessButton } from '@presource/react';
+import { Button, button } from '@presource/react';
 
-// Prototype-bound variant: label defaults to 'Headless Button'
-const DefaultButton = headlessButton();
+// Prototype-bound variant: label defaults to 'Button'
+const DefaultButton = button();
 
 function MyComponent() {
     return (
         <>
-            <HeadlessButton label="Go" className="primary" style={{ padding: 8 }} onClick={() => {}} />
+            <Button label="Go" className="primary" style={{ padding: 8 }} onClick={() => {}} />
             <DefaultButton />
         </>
     );
@@ -113,8 +113,8 @@ function MyComponent() {
 ```
 
 **Key concepts:**
-- `HeadlessButtonProps` — `React.ComponentPropsWithoutRef<'button'>` plus optional `label`
-- `headlessButton` — `prototypeComponent(HeadlessButton, { label: 'Headless Button' })` factory
+- `ButtonProps` — `React.ComponentPropsWithoutRef<'button'>` plus optional `label`
+- `button` — `prototypeComponent(Button, { label: 'Button' })` factory
 
 ---
 
@@ -144,8 +144,8 @@ function MyComponent() {
 
 ## Design System
 
-Themed, unstyled component families built by the design-system build. Same headless contract as the
-[Headless](#headless) section (no emotion, no CSS, no classes) plus two styling channels:
+Themed, unstyled component families built by the design-system build. Same no-CSS contract as the
+[Base Components](#base-components) section, plus two styling channels:
 
 1. **`<Theme>` keys** — each component reads one scoped `React.CSSProperties` key from the nearest
    `<Theme>` ancestor via `useTheme()` and merges it under its own `style` prop (consumer wins).
@@ -188,19 +188,28 @@ themeStore().button = { ... };   // imperative write — re-renders subscribers
 | feedback | `toast`, `alert`, `badge`, `spinner`, `progress` |
 | navigation | `tabs`, `tab`, `tabActive`, `accordion`, `accordionItem` |
 
+**Sample themes:** `config/theme.samples.ts` exports `SampleThemes` and `overlay/overlay.samples.ts`
+exports `OverlaySampleThemes` — 12 keys each: `none`, `light`, `dark`, `brand`, `highContrast`,
+`pastel`, `minimal`, `retro`, `nature`, `neon`, `corporate`, `cozy`. Both maps are layered (a
+full-key neutral base deep-merged with per-theme overrides via `objectMerge`), so every sample sets
+real values for every key its family reads. Every themed story registers one of the maps as its
+`theme` control (configureStoryControls) and defaults to the `light` key, so the default render is
+styled instead of vanilla; `none` keeps the empty config, and the stories whose plays pin the
+unstyled contract pass `args: { theme: 'none' }` explicitly.
+
 ### Form
 
 `src/components/form/` — one key per control; `label` renders inside every control that takes one.
 
 ```tsx
-import { HeadlessInput, HeadlessDropdown, HeadlessRadioBox, Checkbox, CheckboxGroup, Switch, Textarea, FormField } from '@presource/react';
+import { Input, Dropdown, RadioBox, Checkbox, CheckboxGroup, Switch, Textarea, FormField } from '@presource/react';
 
 <FormField label="Name" hint="First and last" required htmlFor="name">
-    <HeadlessInput id="name" label="Name" />
+    <Input id="name" label="Name" />
 </FormField>;
 ```
 
-- `HeadlessInput` / `HeadlessDropdown` / `HeadlessRadioBox` — pre-existing trio (`input`/`dropdown`/`radio` keys); Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element.
+- `Input` / `Dropdown` / `RadioBox` — pre-existing trio (`input`/`dropdown`/`radio` keys); Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element.
 - `Checkbox` — `<input type="checkbox">`; `onChange(checked, event)`; `indeterminate` mirrors to `data-indeterminate`. Keys: `checkbox`. Hooks: `data-checked`, `data-disabled`, `data-indeterminate`.
 - `CheckboxGroup` — `options: { label, value, disabled? }[]`, `values`, `onChange(values)`, `orientation?`. Key: `checkboxGroup`. Hooks: `data-checked` per option, `data-orientation` on the root.
 - `Switch` — `<button>`; `checked` + `onChange(checked, event)`. Key: `switch`. Hook: `data-checked`.

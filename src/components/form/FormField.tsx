@@ -2,7 +2,7 @@ import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
 import { useTheme } from '../config';
 
-// Headless FormField: the label/hint/error wrapper around a control (children). Wiring is the
+// FormField: the label/hint/error wrapper around a control (children). Wiring is the
 // standard htmlFor/id pairing — `htmlFor` lands on the <label> and `id` rides the container via
 // the div rest props, so a consumer binds `<FormField htmlFor="email">` + `<Input id="email">`
 // with plain DOM semantics; the field adds no context magic the siblings could not read anyway.

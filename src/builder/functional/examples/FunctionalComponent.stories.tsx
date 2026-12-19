@@ -1,11 +1,11 @@
 import { Meta } from '@storybook/react';
-import { HeadlessButton, functionalComponent } from '@presource/react';
+import { Button, SampleThemes, Theme, functionalComponent } from '@presource/react';
 import { $dom, asTestStory } from '@presource/test';
 import React from 'react';
 
 // Object-form reactiveLogic: the object becomes the component's reactive props, so a handler that
 // writes `this.<prop>` re-renders the button with the new label.
-const ReactiveButton = functionalComponent(HeadlessButton, {
+const ReactiveButton = functionalComponent(Button, {
     label: 'Click to Change Label',
     // Method shorthand, not an arrow: functionalComponent rebinds function entries with
     // `originalValue.apply(reactiveProps, args)`, so `this` is the reactive props object and
@@ -26,10 +26,11 @@ const meta: Meta = {
     title: 'Presource/React/Builder/Functional/Functional Component',
     // Setting the component
     component: React.memo(() => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <>
+            <Theme theme={SampleThemes.light}>
                 <ReactiveButton />
-            </>
+            </Theme>
         );
     })
 };

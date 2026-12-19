@@ -2,11 +2,11 @@ import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
 import { useTheme } from '../config';
 
-// Headless Input: same family contract as HeadlessButton — the consumer owns every visual. The
+// Input: same family contract as Button — the consumer owns every visual. The
 // theme channel is the `input` key of the nearest <Theme> ancestor (../config/theme), merged under
 // the consumer's `style` prop (consumer wins). A given `label` wraps the input (implicit
 // association => accessible name); without one the bare input renders.
-export type HeadlessInputProps = React.ComponentPropsWithoutRef<'input'> & {
+export type InputProps = React.ComponentPropsWithoutRef<'input'> & {
     // The styling-in channels, restated so the contract is readable without opening the base type.
     // Both are already part of ComponentPropsWithoutRef<'input'>; the declarations are identical.
     className?: string;
@@ -14,7 +14,7 @@ export type HeadlessInputProps = React.ComponentPropsWithoutRef<'input'> & {
     label?: string;
 };
 
-export const HeadlessInput = React.memo((props: HeadlessInputProps) => {
+export const Input = React.memo((props: InputProps) => {
     const { label, style, ...rest } = props;
 
     const themedStyle = useTheme().input;

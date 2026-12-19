@@ -2,14 +2,14 @@ import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
 import { useTheme } from '../config';
 
-// Headless Textarea: native textarea passthrough per the family contract (Input.tsx); theme
+// Textarea: native textarea passthrough per the family contract (Input.tsx); theme
 // channel is the `textarea` key, consumer style wins. The addition is `autoGrow`: height math on
 // every input — collapse to 'auto' so scrollHeight reflects the true content height, then write
 // that height back (the comfy AutoGrowTextarea concept, minus its emotion chrome and clipboard
 // paste). `maxRows` clamps the grown height to maxRows * lineHeight so a long value scrolls
 // internally instead of swallowing the viewport; the line height is read inline-first
 // (el.style.lineHeight — what the consumer set through the style prop), then computed style,
-// then a 1.2 * fontSize fallback, because a headless component may not assume a stylesheet.
+// then a 1.2 * fontSize fallback, because an unstyled component may not assume a stylesheet.
 // Refits also run on mount and on controlled `value` changes (external updates), so the field
 // is never left at a stale height. `data-autosize` marks the mode ("true" when autoGrow).
 // A given `label` wraps the textarea (implicit association, family-consistent with Input.tsx).

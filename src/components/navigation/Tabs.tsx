@@ -47,7 +47,7 @@ const findLastSelectable = (tabs: TabItem[]): number => {
     return -1;
 };
 
-// Headless Tabs replaces the ~5 hand-rolled role="tablist" sites (create-storyline HomeDesk,
+// Tabs replaces the ~5 hand-rolled role="tablist" sites (create-storyline HomeDesk,
 // comfy ContentTabStrip, userfiction registry). Fully controlled; keyboard traversal follows the
 // ARIA tabs pattern (ArrowLeft/Right with wrap, Home/End) and skips disabled tabs. Focus is NOT
 // moved by traversal (the caller's value prop drives selection; roving focus would fight

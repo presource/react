@@ -1,7 +1,7 @@
 import { Meta } from '@storybook/react';
 import { $dom, asTestStory } from '@presource/test';
 import React from 'react';
-import { FlexRow, HeadlessButton, HeadlessButtonProps, localContextStore } from '@presource/react';
+import { Button, ButtonProps, FlexRow, SampleThemes, Theme, localContextStore } from '@presource/react';
 
 const { ContextProvider, contextStore } = localContextStore({
     counter: 0
@@ -10,14 +10,14 @@ const { ContextProvider, contextStore } = localContextStore({
 const ButtonCounter = React.memo((props: { id: string }) => {
     const { id } = props;
     const store = contextStore();
-    const buttonProps: HeadlessButtonProps = {
+    const buttonProps: ButtonProps = {
         label: `${id}: ${store.counter}`,
         onClick: () => {
             // Incremental
             store.counter++;
         }
     };
-    return <HeadlessButton {...buttonProps} />;
+    return <Button {...buttonProps} />;
 });
 
 const ResetButton = React.memo(() => {
@@ -28,13 +28,13 @@ const ResetButton = React.memo(() => {
     // createContextStore (see the note in local.tsx). They could not reset anything even if
     // wired up: the handler runs on click, and calling `contextStore(...)` outside a render
     // throws React's hook error first.
-    const buttonProps: HeadlessButtonProps = {
+    const buttonProps: ButtonProps = {
         label: 'Reset',
         onClick: () => {
             // Intentionally empty until the 'state'/'data' overloads are implemented
         }
     };
-    return <HeadlessButton {...buttonProps} />;
+    return <Button {...buttonProps} />;
 });
 
 // This is configurations
@@ -42,21 +42,24 @@ const meta: Meta = {
     title: 'Presource/React/Context/Local Store',
     // Setting the component
     component: React.memo(() => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <FlexRow style={{ flexWrap: 'wrap' }}>
-                <ContextProvider>
+            <Theme theme={SampleThemes.light}>
+                <FlexRow style={{ flexWrap: 'wrap' }}>
                     <ContextProvider>
-                        <ButtonCounter id={'first'} />
-                    </ContextProvider>
+                        <ContextProvider>
+                            <ButtonCounter id={'first'} />
+                        </ContextProvider>
 
-                    <ContextProvider>
-                        <ButtonCounter id={'second'} />
-                    </ContextProvider>
+                        <ContextProvider>
+                            <ButtonCounter id={'second'} />
+                        </ContextProvider>
 
-                    <ButtonCounter id={'third'} />
-                    <ButtonCounter id={'fourth'} />
-                </ContextProvider>
-            </FlexRow>
+                        <ButtonCounter id={'third'} />
+                        <ButtonCounter id={'fourth'} />
+                    </ContextProvider>
+                </FlexRow>
+            </Theme>
         );
     })
 };

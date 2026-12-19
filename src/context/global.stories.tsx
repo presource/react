@@ -1,7 +1,7 @@
 import { Meta } from '@storybook/react';
 import { $dom, asTestStory } from '@presource/test';
 import React from 'react';
-import { FlexRow, HeadlessButton, globalContextStore } from '@presource/react';
+import { Button, FlexRow, SampleThemes, Theme, globalContextStore } from '@presource/react';
 
 const reactStore = globalContextStore({
     counter: 0
@@ -14,28 +14,31 @@ const meta: Meta = {
     component: React.memo(() => {
         // Demonstration of the context store
         const { counter } = reactStore();
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <FlexRow style={{ flexWrap: 'wrap' }}>
-                <HeadlessButton
-                    label={`Counter: ${counter}`}
-                    onClick={() => {
-                        reactStore.counter++;
-                    }}
-                />
-                <HeadlessButton
-                    label={`Reset`}
-                    onClick={() => {
-                        // Reset is a placeholder: `reactStore('data').reset()` below is the
-                        // API the store's type declares, but the store proxy has no apply
-                        // trap, so the call falls through to `useData` (see the note on
-                        // `globalContextStore` in global.ts). A click is not a render, so the
-                        // `useState` inside `useData` throws instead of resetting anything.
-                        // The matching play step at the bottom of this file stays commented
-                        // out until global.ts implements the 'data' option.
-                        reactStore('data').reset();
-                    }}
-                />
-            </FlexRow>
+            <Theme theme={SampleThemes.light}>
+                <FlexRow style={{ flexWrap: 'wrap' }}>
+                    <Button
+                        label={`Counter: ${counter}`}
+                        onClick={() => {
+                            reactStore.counter++;
+                        }}
+                    />
+                    <Button
+                        label={`Reset`}
+                        onClick={() => {
+                            // Reset is a placeholder: `reactStore('data').reset()` below is the
+                            // API the store's type declares, but the store proxy has no apply
+                            // trap, so the call falls through to `useData` (see the note on
+                            // `globalContextStore` in global.ts). A click is not a render, so the
+                            // `useState` inside `useData` throws instead of resetting anything.
+                            // The matching play step at the bottom of this file stays commented
+                            // out until global.ts implements the 'data' option.
+                            reactStore('data').reset();
+                        }}
+                    />
+                </FlexRow>
+            </Theme>
         );
     })
 };

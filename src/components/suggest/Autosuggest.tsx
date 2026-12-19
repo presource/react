@@ -5,7 +5,7 @@ import { useReferenceHook, useStateHook } from '../../hooks';
 import { useTheme } from '../config';
 import type { AutosuggestOption, AutosuggestProps } from './types';
 
-// Unified combobox superset (T3B). Headless family contract (see Button.tsx / Input.tsx): no
+// Unified combobox superset (T3B). Family contract (see Button.tsx / Input.tsx): no
 // emotion, no CSS files, no classes of its own — visuals arrive via className/style + the
 // `suggest` (input) / `suggestList` (popup) / `suggestOption` (row) theme keys merged under the
 // consumer's style (consumer wins), and state is published as data-* attributes

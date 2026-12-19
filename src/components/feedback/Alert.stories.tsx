@@ -1,7 +1,7 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { Theme, useStateHook } from '@presource/react';
-import { $dom, asStory, asTestStory } from '@presource/test';
+import { SampleThemes, Theme, useStateHook } from '@presource/react';
+import { $dom, asStory, asTestStory, configureStoryControls } from '@presource/test';
 import { expect, screen } from 'storybook/test';
 import { Alert } from './Alert';
 
@@ -10,8 +10,12 @@ import { Alert } from './Alert';
 const AlertStory = ({ theme }: { theme?: any }) => {
     const visible = useStateHook(true);
 
+    // Dual resolution, same as Button.stories.tsx: the control's value is either a sample key
+    // ('light') or an already-mapped ThemeConfig object.
+    const selected = typeof theme === 'string' ? SampleThemes[theme] : theme;
+
     return (
-        <Theme theme={theme ?? {}}>
+        <Theme theme={selected ?? {}}>
             {visible() && (
                 <Alert tone="warn" role="alert" onDismiss={() => visible(false)}>
                     Warning text
@@ -30,21 +34,31 @@ const meta: Meta = {
     component: React.memo(({ theme }: { theme?: any }) => <AlertStory theme={theme} />)
 };
 
+// Sample theme options for the control; same `as any` cast and rationale as Button.stories.tsx.
+configureStoryControls(meta, { theme: SampleThemes } as any);
+
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render; the unstyled-contract story overrides it below.
+meta.args = { ...meta.args, theme: 'light' };
+
 export default meta;
 
-// Storybook
-export const RolesAndTones = asTestStory(async () => {
-    // role defaults to 'status'; 'alert' renders when asked. Both carry data-tone.
-    const assertive = screen.getByRole('alert');
-    await expect(assertive.getAttribute('data-tone')).toBe('warn');
-    const polite = screen.getByRole('status');
-    await expect(polite.getAttribute('data-tone')).toBe('ok');
+// Storybook — pins the UNSTYLED contract, hence the explicit 'none' arg over the 'light' default.
+export const RolesAndTones = asStory({
+    args: { theme: 'none' },
+    play: async () => {
+        // role defaults to 'status'; 'alert' renders when asked. Both carry data-tone.
+        const assertive = screen.getByRole('alert');
+        await expect(assertive.getAttribute('data-tone')).toBe('warn');
+        const polite = screen.getByRole('status');
+        await expect(polite.getAttribute('data-tone')).toBe('ok');
 
-    // Unstyled-by-default: the alert without a consumer style has NO style attribute; the one with
-    // `style={{ color: 'green' }}` carries exactly that one property.
-    await expect(assertive.getAttribute('style')).toBe(null);
-    await expect(polite.style.color).toBe('green');
-    await expect(polite.style.length).toBe(1);
+        // Unstyled-by-default: the alert without a consumer style has NO style attribute; the one with
+        // `style={{ color: 'green' }}` carries exactly that one property.
+        await expect(assertive.getAttribute('style')).toBe(null);
+        await expect(polite.style.color).toBe('green');
+        await expect(polite.style.length).toBe(1);
+    }
 });
 
 // Dismiss: the onDismiss prop renders a Dismiss button; clicking it removes the alert (the story's

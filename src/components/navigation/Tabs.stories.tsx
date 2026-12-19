@@ -1,7 +1,7 @@
 import { Meta } from '@storybook/react';
 import React, { act } from 'react';
-import { Theme, useStateHook } from '@presource/react';
-import { asStory, asTestStory } from '@presource/test';
+import { SampleThemes, Theme, useStateHook } from '@presource/react';
+import { asStory, asTestStory, configureStoryControls } from '@presource/test';
 import { expect, fireEvent, screen } from 'storybook/test';
 import { Tabs } from './Tabs';
 
@@ -11,8 +11,12 @@ import { Tabs } from './Tabs';
 const TabsStory = ({ theme }: { theme?: any }) => {
     const value = useStateHook('first');
 
+    // Dual resolution, same as Button.stories.tsx: the control's value is either a sample key
+    // ('light') or an already-mapped ThemeConfig object.
+    const selected = typeof theme === 'string' ? SampleThemes[theme] : theme;
+
     return (
-        <Theme theme={theme ?? {}}>
+        <Theme theme={selected ?? {}}>
             <Tabs
                 value={value()}
                 onChange={(id) => value(id)}
@@ -34,6 +38,14 @@ const meta: Meta = {
     title: 'Presource/React/Components/Tabs',
     component: React.memo(({ theme }: { theme?: any }) => <TabsStory theme={theme} />)
 };
+
+// Sample theme options for the control; same `as any` cast and rationale as Button.stories.tsx.
+configureStoryControls(meta, { theme: SampleThemes } as any);
+
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render. No play below pins the bare-control contract, so no
+// story needs the 'none' override.
+meta.args = { ...meta.args, theme: 'light' };
 
 export default meta;
 

@@ -1,8 +1,8 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
 // Theme is aliased because this file's story export takes that name (same convention as
-// Button.stories.tsx aliasing HeadlessButton to HeadlessButtonUnit).
-import { HeadlessButton, Theme as ThemeUnit, useTheme } from '@presource/react';
+// Button.stories.tsx aliasing Button to ButtonUnit).
+import { Button, Theme as ThemeUnit, useTheme } from '@presource/react';
 import { $dom, asTestStory } from '@presource/test';
 import { expect } from 'storybook/test';
 
@@ -10,7 +10,7 @@ import { expect } from 'storybook/test';
 // key as its label, so the story can prove the read via the accessible name.
 const ThemeProbe = () => {
     const theme = useTheme();
-    return <HeadlessButton label={`probe:${theme.custom}`} />;
+    return <Button label={`probe:${theme.custom}`} />;
 };
 
 // This is configuration
@@ -19,12 +19,12 @@ const meta: Meta = {
     component: React.memo(() => (
         <>
             <ThemeUnit theme={{ button: { color: 'red' }, custom: 'value' }}>
-                <HeadlessButton label="Styled" />
-                <HeadlessButton label="Override" style={{ color: 'green' }} />
+                <Button label="Styled" />
+                <Button label="Override" style={{ color: 'green' }} />
                 <ThemeProbe />
             </ThemeUnit>
             {/* Outside any Theme: the store read yields {}, so this button carries no style. */}
-            <HeadlessButton label="NoTheme" />
+            <Button label="NoTheme" />
         </>
     ))
 };
@@ -47,7 +47,7 @@ export const Theme = asTestStory(async () => {
     // The probe's accessible name proves useTheme() read the full themejson, non-button keys included.
     await expect(await $dom.button('probe:value').element()).toBeDefined();
 
-    // No Theme ancestor => no style attribute at all (the unstyled headless contract holds).
+    // No Theme ancestor => no style attribute at all (the unstyled contract holds).
     const bare = await $dom.button('NoTheme').element();
     await expect(bare.getAttribute('style')).toBe(null);
 });

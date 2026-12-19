@@ -1,6 +1,6 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { FlexColumn, HeadlessButton, useToggleHook } from '@presource/react';
+import { Button, FlexColumn, SampleThemes, Theme, useToggleHook } from '@presource/react';
 import { $dom, $expect, asTestStory } from '@presource/test';
 
 // Simple toggle usage
@@ -14,7 +14,7 @@ const StandardUsage = React.memo(() => {
         }
     };
 
-    return <HeadlessButton {...props} />;
+    return <Button {...props} />;
 });
 
 // Controlled toggle usage
@@ -23,8 +23,8 @@ const ControlledUsage = React.memo(() => {
 
     return (
         <FlexColumn>
-            <HeadlessButton label="set true" onClick={() => toggle(true)} />
-            <HeadlessButton label="set false" onClick={() => toggle(false)} />
+            <Button label="set true" onClick={() => toggle(true)} />
+            <Button label="set false" onClick={() => toggle(false)} />
             <div>{toggle() ? 'enabled' : 'disabled'}</div>
         </FlexColumn>
     );
@@ -33,11 +33,14 @@ const ControlledUsage = React.memo(() => {
 const meta: Meta = {
     title: 'Presource/React/Hook/Toggle Hook',
     component: React.memo(() => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <FlexColumn>
-                <StandardUsage />
-                <ControlledUsage />
-            </FlexColumn>
+            <Theme theme={SampleThemes.light}>
+                <FlexColumn>
+                    <StandardUsage />
+                    <ControlledUsage />
+                </FlexColumn>
+            </Theme>
         );
     })
 };

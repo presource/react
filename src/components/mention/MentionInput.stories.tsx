@@ -3,7 +3,7 @@ import React from 'react';
 // Relative imports, not '@presource/react': MentionInput is not in the package barrel yet (the
 // components barrel is owned elsewhere this task), and self-referencing the barrel would close an
 // import cycle anyway — the same rationale as Button.tsx:2-3. Aliased like Button.stories.tsx
-// aliases HeadlessButton: this file's main story export takes the bare `MentionInput` name.
+// aliases Button: this file's main story export takes the bare `MentionInput` name.
 import { MentionInput as MentionInputUnit } from './MentionInput';
 import type { MentionToken } from './types';
 import { SampleThemes, Theme } from '../config';
@@ -81,63 +81,72 @@ const meta: Meta = {
 // Sample theme options for the control; same `as any` cast and rationale as Button.stories.tsx.
 configureStoryControls(meta, { theme: SampleThemes } as any);
 
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render; the unstyled-contract story overrides it below.
+meta.args = { ...meta.args, theme: 'light' };
+
 export default meta;
 
 // Storybook — trigger detection, popup open/close lifecycle, filtering, data-* publishing.
-export const MentionInput = asTestStory(async () => {
-    captured.text = null;
-    captured.mentions = null;
-    const editor = editorOf();
-    const popup = popupOf();
+// Pins the UNSTYLED contract (editor style attribute null), hence the explicit 'none' arg over
+// the 'light' default.
+export const MentionInput = asStory({
+    args: { theme: 'none' },
+    play: async () => {
+        captured.text = null;
+        captured.mentions = null;
+        const editor = editorOf();
+        const popup = popupOf();
 
-    // Closed by default: the popup node always exists and publishes data-state.
-    await expect(popup.getAttribute('data-state')).toBe('closed');
-    await expect(popup.style.display).toBe('none');
-    // The editor publishes its contract attributes.
-    await expect(editor.getAttribute('data-mention-input')).toBe('true');
-    await expect(editor.getAttribute('data-placeholder')).toBe('Say hi');
-    await expect(editor.getAttribute('aria-expanded')).toBe('false');
-    // Un-themed: the editor carries no style attribute; the wrapper keeps its functional anchor.
-    await expect(editor.getAttribute('style')).toBe(null);
-    await expect((editor.parentElement as HTMLElement).style.position).toBe('relative');
+        // Closed by default: the popup node always exists and publishes data-state.
+        await expect(popup.getAttribute('data-state')).toBe('closed');
+        await expect(popup.style.display).toBe('none');
+        // The editor publishes its contract attributes.
+        await expect(editor.getAttribute('data-mention-input')).toBe('true');
+        await expect(editor.getAttribute('data-placeholder')).toBe('Say hi');
+        await expect(editor.getAttribute('aria-expanded')).toBe('false');
+        // Un-themed: the editor carries no style attribute; the wrapper keeps its functional anchor.
+        await expect(editor.getAttribute('style')).toBe(null);
+        await expect((editor.parentElement as HTMLElement).style.position).toBe('relative');
 
-    // Trigger detection: typing '@' opens the popup with the full list (empty query).
-    await type(editor, '@');
-    await expect(popup.getAttribute('data-state')).toBe('open');
-    await expect(popup.style.display).toBe('');
-    await expect(editor.getAttribute('aria-expanded')).toBe('true');
-    // Caret rect is all-zero in happy-dom => element-anchored fallback (top/left 0).
-    await expect(popup.style.top).toBe('0px');
-    await expect(popup.style.left).toBe('0px');
-    let options = popup.querySelectorAll('[data-mention-option]');
-    await expect(options.length).toBe(3);
-    await expect(options[0].getAttribute('data-index')).toBe('0');
-    await expect(options[0].getAttribute('data-active')).toBe('true');
-    await expect(options[0].getAttribute('aria-selected')).toBe('true');
+        // Trigger detection: typing '@' opens the popup with the full list (empty query).
+        await type(editor, '@');
+        await expect(popup.getAttribute('data-state')).toBe('open');
+        await expect(popup.style.display).toBe('');
+        await expect(editor.getAttribute('aria-expanded')).toBe('true');
+        // Caret rect is all-zero in happy-dom => element-anchored fallback (top/left 0).
+        await expect(popup.style.top).toBe('0px');
+        await expect(popup.style.left).toBe('0px');
+        let options = popup.querySelectorAll('[data-mention-option]');
+        await expect(options.length).toBe(3);
+        await expect(options[0].getAttribute('data-index')).toBe('0');
+        await expect(options[0].getAttribute('data-active')).toBe('true');
+        await expect(options[0].getAttribute('aria-selected')).toBe('true');
 
-    // Filter: case-insensitive contains on the label; index resets to 0 on query change.
-    await type(editor, 'hello @al');
-    options = popup.querySelectorAll('[data-mention-option]');
-    await expect(options.length).toBe(2);
-    await expect(options[0].textContent).toBe('Alice');
-    await expect(options[1].textContent).toBe('Alicia');
-    await expect(options[0].getAttribute('data-active')).toBe('true');
-    await expect(options[1].getAttribute('data-active')).toBe(null);
+        // Filter: case-insensitive contains on the label; index resets to 0 on query change.
+        await type(editor, 'hello @al');
+        options = popup.querySelectorAll('[data-mention-option]');
+        await expect(options.length).toBe(2);
+        await expect(options[0].textContent).toBe('Alice');
+        await expect(options[1].textContent).toBe('Alicia');
+        await expect(options[0].getAttribute('data-active')).toBe('true');
+        await expect(options[1].getAttribute('data-active')).toBe(null);
 
-    // Whitespace after the query ends the mention => closed.
-    await type(editor, '@al ');
-    await expect(popup.getAttribute('data-state')).toBe('closed');
+        // Whitespace after the query ends the mention => closed.
+        await type(editor, '@al ');
+        await expect(popup.getAttribute('data-state')).toBe('closed');
 
-    // Escape closes an open popup.
-    await type(editor, '@al');
-    await pressKey(editor, 'Escape');
-    await expect(popup.getAttribute('data-state')).toBe('closed');
+        // Escape closes an open popup.
+        await type(editor, '@al');
+        await pressKey(editor, 'Escape');
+        await expect(popup.getAttribute('data-state')).toBe('closed');
 
-    // Caret leaves (blur) closes an open popup. Same act-flush settle as pressKey above.
-    await type(editor, '@al');
-    editor.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-    await scriptPause(15);
-    await expect(popup.getAttribute('data-state')).toBe('closed');
+        // Caret leaves (blur) closes an open popup. Same act-flush settle as pressKey above.
+        await type(editor, '@al');
+        editor.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+        await scriptPause(15);
+        await expect(popup.getAttribute('data-state')).toBe('closed');
+    }
 });
 
 // Storybook — Enter commits the highlighted row: chip insertion + exact onChange payload.

@@ -8,7 +8,7 @@ import { computeOverlayPosition } from './position';
 import type { OverlayPlacement, ResolvedPosition } from './position';
 import { pushOverlayLayer, removeOverlayLayer } from './stack';
 
-// Headless Popover — the unified anchor-positioned surface replacing the hand-rolled menus the
+// Popover — the unified anchor-positioned surface replacing the hand-rolled menus the
 // inventory found. Pinned API: open?/onOpenChange? (controlled when `open` is provided, otherwise
 // uncontrolled via defaultOpen + the trigger), anchor?: HTMLElement | null positioning with a
 // top|bottom|left|right placement that FLIPS when the preferred side does not fit, click-outside +

@@ -12,7 +12,7 @@ export type SpinnerProps = React.ComponentPropsWithoutRef<'span'> & {
     label?: string;
 };
 
-// Headless Spinner: role="status" with aria-label from `label` (the label wins as accessible name
+// Spinner: role="status" with aria-label from `label` (the label wins as accessible name
 // even when children override the visible text). No CSS ring is emitted — unstyled by default.
 export const Spinner = React.memo((props: SpinnerProps) => {
     const { label, children, style, ...rest } = props;

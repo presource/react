@@ -2,11 +2,11 @@ import { Meta } from '@storybook/react';
 import React from 'react';
 import { $screen, $user, asTestStory } from '@presource/test';
 import { expect } from 'storybook/test';
-import { HeadlessButton, singletonComponent } from '@presource/react';
+import { Button, SampleThemes, Theme, singletonComponent } from '@presource/react';
 
 // One singleton shared by every rendered instance: the props live in a signalState, so an
 // update made through one instance re-renders all of them.
-const singletonButton = singletonComponent(HeadlessButton, {
+const singletonButton = singletonComponent(Button, {
     label: 'SingletonButton',
     onClick: () => {
         singletonButton({
@@ -20,13 +20,14 @@ const meta: Meta = {
     title: 'Presource/React/Builder/Singleton/Singleton Component',
     // Setting the component
     component: React.memo(() => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <>
+            <Theme theme={SampleThemes.light}>
                 {singletonButton()}
                 {singletonButton()}
                 {singletonButton()}
                 {singletonButton()}
-            </>
+            </Theme>
         );
     })
 };

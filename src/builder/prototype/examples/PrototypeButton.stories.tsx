@@ -2,11 +2,11 @@ import { Meta } from '@storybook/react';
 import React from 'react';
 import { $dom, asTestStory } from '@presource/test';
 import { expect } from 'storybook/test';
-import { HeadlessButton, prototypeComponent } from '@presource/react';
+import { Button, SampleThemes, Theme, prototypeComponent } from '@presource/react';
 
 // Prototype Component binds a component with default props up front, so every
 // variant only declares what it overrides.
-const createPrototypeButton = prototypeComponent(HeadlessButton, {
+const createPrototypeButton = prototypeComponent(Button, {
     label: 'Prototype Button',
     // Hook-driven prop: resolved from the render-time props after static merging.
     useDisabled: (props) => props.label === 'Prototype Button'
@@ -23,11 +23,12 @@ const meta: Meta = {
     title: 'Presource/React/Builder/Prototype/Prototype Button',
     // Setting the component
     component: React.memo(() => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <>
+            <Theme theme={SampleThemes.light}>
                 <DefaultButton />
                 <OverrideButton />
-            </>
+            </Theme>
         );
     })
 };

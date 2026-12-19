@@ -19,7 +19,7 @@ export type AlertProps = React.ComponentPropsWithoutRef<'div'> & {
     onDismiss?: () => void;
 };
 
-// Headless Alert replaces the hand-rolled NoticeStrip/Banner/GenerateStatus strips across the
+// Alert replaces the hand-rolled NoticeStrip/Banner/GenerateStatus strips across the
 // monorepo: no CSS, no classes — role + data-tone are the styling hooks, and the `alert` theme key
 // supplies the visuals when a <Theme> ancestor exists (Button.tsx merge pattern, consumer wins).
 export const Alert = React.memo((props: AlertProps) => {

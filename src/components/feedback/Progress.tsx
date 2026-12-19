@@ -12,7 +12,7 @@ export type ProgressProps = React.ComponentPropsWithoutRef<'div'> & {
     max?: number;
 };
 
-// Headless Progress replaces the hand-rolled range/progressbar reads (userfiction registry):
+// Progress replaces the hand-rolled range/progressbar reads (userfiction registry):
 // role="progressbar" with the aria value contract, data-indeterminate as the styling hook for the
 // indeterminate state, themed through the `progress` key.
 export const Progress = React.memo((props: ProgressProps) => {

@@ -89,6 +89,10 @@ const meta: Meta = {
 // Sample theme options for the control — same `as any` cast and rationale as Button.stories.tsx.
 configureStoryControls(meta, { theme: SampleThemes } as any);
 
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render (no play below pins the bare-control contract).
+meta.args = { ...meta.args, theme: 'light' };
+
 export default meta;
 
 // Sync filter: default 'contains' is case-insensitive on label (and string value). Typing 'AN'

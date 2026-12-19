@@ -56,6 +56,11 @@ const meta: Meta = {
 // Same `as any` cast + rationale as Button.stories.tsx (ControlList ReactNodeOptionList gap).
 configureStoryControls(meta, { theme: OverlaySampleThemes } as any);
 
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render. No play below pins the bare-control contract, so no
+// story needs the 'none' override.
+meta.args = { ...meta.args, theme: 'light' };
+
 export default meta;
 
 // Storybook

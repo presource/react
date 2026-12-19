@@ -44,8 +44,14 @@ const meta: Meta = {
 
 // Controls: theme map (same `as any` cast rationale as Input.stories.tsx) plus the autoGrow
 // boolean, defaulted ON so the default story exercises the height math; maxRows/lineHeight are
-// picked per-story through args without registering their own controls.
+// picked per-story through args without registering their own controls. The theme default is set
+// right below (the object-map arm carries no `default`).
 configureStoryControls(meta, { theme: SampleThemes, autoGrow: true } as any);
+
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render; the Plain variant below overrides it to pin the
+// unstyled contract.
+meta.args = { ...meta.args, theme: 'light' };
 
 export default meta;
 
@@ -86,9 +92,9 @@ export const Clamped = asStory({
 });
 
 // Passthrough variant: autoGrow off => no data-autosize and no component-written style at all
-// (no theme key, no lineHeight arg => style attribute stays null).
+// (explicit 'none' over the 'light' default, no lineHeight arg => style attribute stays null).
 export const Plain = asStory({
-    args: { autoGrow: false },
+    args: { autoGrow: false, theme: 'none' },
     play: async () => {
         const el = document.querySelector('textarea') as HTMLTextAreaElement;
         await expect(el.getAttribute('data-autosize')).toBe(null);

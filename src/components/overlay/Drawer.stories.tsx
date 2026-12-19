@@ -32,6 +32,11 @@ const meta: Meta = {
 
 configureStoryControls(meta, { theme: OverlaySampleThemes, side: ['left', 'right'] } as any);
 
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render. No play below pins the bare-control contract, so no
+// story needs the 'none' override.
+meta.args = { ...meta.args, theme: 'light' };
+
 export default meta;
 
 // Storybook

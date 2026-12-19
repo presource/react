@@ -3,7 +3,7 @@ import React from 'react';
 import { useTheme } from '../config';
 import { Checkbox } from './Checkbox';
 
-// Headless CheckboxGroup: renders one Checkbox per option and keeps the checked set in the
+// CheckboxGroup: renders one Checkbox per option and keeps the checked set in the
 // consumer's `values` array — the group is fully controlled (no internal state), so `values` is
 // the single source of truth and onChange hands back the COMPLETE next array. Toggling an option
 // removes its value when present or appends it when absent (existing order is preserved on

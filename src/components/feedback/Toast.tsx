@@ -52,7 +52,7 @@ const ToastContext = createContext<ToastApi | null>(null);
 // useStateHook (synchronous writes + re-render) rather than localContextStore on purpose: the
 // context store's refresh is a setTimeout macrotask, which would defer every list mutation and
 // make fake-timer tests need an extra flush per step. The context value is rebuilt each provider
-// render, so any list change re-renders every consumer — fine for a headless queue.
+// render, so any list change re-renders every consumer — fine for a plain queue.
 export const ToastProvider = React.memo(({ children }: { children?: React.ReactNode }) => {
     const itemsHook = useStateHook<ToastItem[]>([]);
     const timersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());

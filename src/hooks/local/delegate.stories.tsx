@@ -1,6 +1,6 @@
 import { Meta } from '@storybook/react';
 import React from 'react';
-import { FlexColumn, FlexRow, HeadlessButton, useDelegateHook } from '@presource/react';
+import { Button, FlexColumn, FlexRow, SampleThemes, Theme, useDelegateHook } from '@presource/react';
 import { $dom, asTestStory } from '@presource/test';
 import { scriptPause } from '@presource/core';
 
@@ -21,7 +21,7 @@ const StandardUsage = React.memo(() => {
         }
     };
 
-    return <HeadlessButton {...buttonProps} />;
+    return <Button {...buttonProps} />;
 });
 
 const PromiseUsage = React.memo(() => {
@@ -40,7 +40,7 @@ const PromiseUsage = React.memo(() => {
         }
     };
 
-    return <HeadlessButton {...buttonProps} />;
+    return <Button {...buttonProps} />;
 });
 
 const AdvancedUsage = React.memo(() => {
@@ -62,7 +62,7 @@ const AdvancedUsage = React.memo(() => {
         }
     };
 
-    return <HeadlessButton {...buttonProps} />;
+    return <Button {...buttonProps} />;
 });
 
 const ComplexUsage = React.memo(() => {
@@ -93,8 +93,8 @@ const ComplexUsage = React.memo(() => {
 
     return (
         <FlexRow>
-            <HeadlessButton {...buttonPropsOne} />
-            <HeadlessButton {...buttonPropsTwo} />
+            <Button {...buttonPropsOne} />
+            <Button {...buttonPropsTwo} />
         </FlexRow>
     );
 });
@@ -102,13 +102,16 @@ const ComplexUsage = React.memo(() => {
 const meta: Meta = {
     title: 'Presource/React/Hook/Delegate Hook',
     component: React.memo(() => {
+        // Default light-theme wrap (vanilla fix): the bare story renders styled.
         return (
-            <FlexColumn>
-                <StandardUsage />
-                <PromiseUsage />
-                <AdvancedUsage />
-                <ComplexUsage />
-            </FlexColumn>
+            <Theme theme={SampleThemes.light}>
+                <FlexColumn>
+                    <StandardUsage />
+                    <PromiseUsage />
+                    <AdvancedUsage />
+                    <ComplexUsage />
+                </FlexColumn>
+            </Theme>
         );
     })
 };

@@ -6,7 +6,7 @@ import { cycleTabFocus } from './focus';
 import { lockBodyScroll, pushOverlayLayer, removeOverlayLayer, topOverlayLayer, unlockBodyScroll } from './stack';
 import type { OverlayLayerEntry } from './stack';
 
-// Headless Drawer — the overlay+panel side sheet. Same lifecycle machinery as Modal (stack entry,
+// Drawer — the overlay+panel side sheet. Same lifecycle machinery as Modal (stack entry,
 // ref-counted scroll lock, focus trap + restore, portal to document.body, data-state), pinned API:
 // open / onClose / side ('left' | 'right', default 'right'). The side is published as data-side;
 // no inline positioning — the `drawer` / `drawerBackdrop` theme keys (and className/style) own

@@ -29,7 +29,7 @@ export type AccordionProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'onChan
     multiple?: boolean;
 };
 
-// Headless Accordion replaces the hand-rolled Collapsible/<details> patterns (story-generator
+// Accordion replaces the hand-rolled Collapsible/<details> patterns (story-generator
 // Collapsible, provider <details>): button + region wiring (aria-expanded/controls, labelled
 // region), data-open per item wrapper as the styling hook. Hybrid controlled/uncontrolled: the
 // openIds prop wins when present, otherwise useStateHook state seeded from defaultOpenIds.

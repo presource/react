@@ -5,7 +5,7 @@ import React from 'react';
 // straight from their source files. Same components, same runtime — only the specifier differs.
 import { SampleThemes, Theme } from '../config';
 import { FormField as FormFieldUnit } from './FormField';
-import { $dom, asStory, asTestStory, configureStoryControls } from '@presource/test';
+import { $dom, asStory, configureStoryControls } from '@presource/test';
 import { expect } from 'storybook/test';
 
 // This is configuration
@@ -41,35 +41,42 @@ const meta: Meta = {
 // boolean, defaulted ON so the default story pins the data-invalid contract.
 configureStoryControls(meta, { theme: SampleThemes, withError: true } as any);
 
+// The object-map control arm carries no `default` (configure.ts), so the default lands here: the
+// 'light' sample styles every default render; the unstyled-contract story overrides it below.
+meta.args = { ...meta.args, theme: 'light' };
+
 export default meta;
 
-// Storybook
-export const FormField = asTestStory(async () => {
-    // The label is reachable by text ($dom.text) and carries the htmlFor + required channels.
-    const label = await $dom.text('Email').element();
-    await expect(label.textContent).toBe('Email');
-    await expect(label.getAttribute('for')).toBe('email-input');
-    await expect(label.getAttribute('data-required')).toBe('true');
+// Storybook — pins the UNSTYLED contract, hence the explicit 'none' arg over the 'light' default.
+export const FormField = asStory({
+    args: { theme: 'none' },
+    play: async () => {
+        // The label is reachable by text ($dom.text) and carries the htmlFor + required channels.
+        const label = await $dom.text('Email').element();
+        await expect(label.textContent).toBe('Email');
+        await expect(label.getAttribute('for')).toBe('email-input');
+        await expect(label.getAttribute('data-required')).toBe('true');
 
-    // Hint and error render as bare sibling nodes around the children.
-    await expect((await $dom.text('never share').element()).textContent).toBe('We never share it.');
-    await expect((await $dom.text('Required').element()).textContent).toBe('Required');
+        // Hint and error render as bare sibling nodes around the children.
+        await expect((await $dom.text('never share').element()).textContent).toBe('We never share it.');
+        await expect((await $dom.text('Required').element()).textContent).toBe('Required');
 
-    // The container (label's parent) owns the id, the invalid marker and the consumer channels.
-    const container = label.parentElement as HTMLDivElement;
-    await expect(container.id).toBe('email-field');
-    await expect(container.getAttribute('data-invalid')).toBe('true');
-    await expect(container.className).toBe('consumer-field');
-    await expect(container.getAttribute('style')).toBe(null);
+        // The container (label's parent) owns the id, the invalid marker and the consumer channels.
+        const container = label.parentElement as HTMLDivElement;
+        await expect(container.id).toBe('email-field');
+        await expect(container.getAttribute('data-invalid')).toBe('true');
+        await expect(container.className).toBe('consumer-field');
+        await expect(container.getAttribute('style')).toBe(null);
 
-    // The wiring target exists in the children: a control with the matching id.
-    await expect(document.querySelector('#email-input')?.tagName).toBe('INPUT');
+        // The wiring target exists in the children: a control with the matching id.
+        await expect(document.querySelector('#email-input')?.tagName).toBe('INPUT');
+    }
 });
 
-// Themed + error-cleared variant: the `field` theme key lands on the container and data-invalid
-// disappears once the error node is gone (withError false).
+// Themed + error-cleared variant: the 'light' sample's `field` key (display 'flex') lands on the
+// container and data-invalid disappears once the error node is gone (withError false).
 export const Themed = asStory({
-    args: { theme: { field: { display: 'flex' } }, withError: false },
+    args: { theme: 'light', withError: false },
     play: async () => {
         const label = await $dom.text('Email').element();
         const container = label.parentElement as HTMLDivElement;

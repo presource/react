@@ -2,7 +2,7 @@ import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
 import { useTheme } from '../config';
 
-// Headless Switch: a <button type="button"> carrying role="switch" + aria-checked, so keyboard
+// Switch: a <button type="button"> carrying role="switch" + aria-checked, so keyboard
 // and form semantics come free from the native element while every visual stays the consumer's
 // (family contract, Input.tsx). The component is fully controlled — `checked` is required and
 // onChange publishes the NEXT value (!checked) plus the native click event; there is no internal

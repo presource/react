@@ -1,6 +1,6 @@
 import React from 'react';
 
-// Headless layout containers replacing packages/react/headless/components/layout/flex.tsx
+// Layout containers replacing packages/react/headless/components/layout/flex.tsx
 // (@reloaded/headless). That reference builds FlexRow/FlexColumn through styledComponent, baking in
 // `display: flex`, direction, gap/padding/margin scaling and justify/align/wrap defaults. Those
 // `justify`/`align`/`wrap`/`spacing`/`isGrid` props are deliberately NOT carried over: the visual is
