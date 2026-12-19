@@ -2,15 +2,46 @@ import React from 'react';
 import { localContextStore } from '../../context';
 
 // Theme configuration grabbed from local context, so any headless component under a <Theme>
-// ancestor can style itself without prop passing (HeadlessButton reads the `button` key, the form
-// components read `input`/`dropdown`/`radio`). The shape is deliberately open: the scoped keys
+// ancestor can style itself without prop passing. The shape is deliberately open: the scoped keys
 // carry React.CSSProperties for their component family, and any other keys (the themejson) pass
 // through untouched for consumers to read via useTheme().
+//
+// Typed keys — each mirrors an actual read site in the component families (grep useTheme() under
+// src/components): form (Input/Dropdown/RadioBox predate the build; Checkbox/CheckboxGroup/Switch/
+// Textarea/FormField landed with T1), suggest (Autosuggest.tsx: suggest/suggestList/suggestOption),
+// mention (MentionInput.tsx: mention/mentionList), overlay (Modal/Popover/Tooltip/Drawer.tsx),
+// feedback (Toast/Alert/Badge/Spinner/Progress.tsx) and navigation (Tabs/Accordion.tsx).
 export type ThemeConfig = {
     button?: React.CSSProperties;
     input?: React.CSSProperties;
     dropdown?: React.CSSProperties;
     radio?: React.CSSProperties;
+    checkbox?: React.CSSProperties;
+    checkboxGroup?: React.CSSProperties;
+    switch?: React.CSSProperties;
+    textarea?: React.CSSProperties;
+    field?: React.CSSProperties;
+    suggest?: React.CSSProperties;
+    suggestList?: React.CSSProperties;
+    suggestOption?: React.CSSProperties;
+    mention?: React.CSSProperties;
+    mentionList?: React.CSSProperties;
+    modal?: React.CSSProperties;
+    modalBackdrop?: React.CSSProperties;
+    popover?: React.CSSProperties;
+    tooltip?: React.CSSProperties;
+    drawer?: React.CSSProperties;
+    drawerBackdrop?: React.CSSProperties;
+    toast?: React.CSSProperties;
+    alert?: React.CSSProperties;
+    badge?: React.CSSProperties;
+    spinner?: React.CSSProperties;
+    progress?: React.CSSProperties;
+    tabs?: React.CSSProperties;
+    tab?: React.CSSProperties;
+    tabActive?: React.CSSProperties;
+    accordion?: React.CSSProperties;
+    accordionItem?: React.CSSProperties;
     [key: string]: any;
 };
 

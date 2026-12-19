@@ -1,0 +1,155 @@
+import { Meta } from '@storybook/react';
+import React, { act } from 'react';
+import { Theme, useStateHook } from '@presource/react';
+import { asStory, asTestStory } from '@presource/test';
+import { expect, fireEvent, screen } from 'storybook/test';
+import { ToastProvider, ToastViewport, useToast } from './Toast';
+
+// The story body lives BELOW the provider so useToast() reads it: three trigger buttons
+// (sticky / timed / manual+dismiss) plus a log probe that records the onDismiss callback.
+const ToastStory = () => {
+    const toast = useToast();
+    const manualId = useStateHook('');
+    const log = useStateHook('');
+
+    return (
+        <>
+            <button onClick={() => toast.show({ message: 'Sticky saved', tone: 'ok', durationMs: 0 })}>
+                ShowSticky
+            </button>
+            <button
+                onClick={() =>
+                    toast.show({
+                        message: 'Timed note',
+                        tone: 'info',
+                        durationMs: 1000,
+                        onDismiss: () => log('dismissed:Timed note')
+                    })
+                }
+            >
+                ShowTimed
+            </button>
+            <button onClick={() => manualId(toast.show({ message: 'Manual note', tone: 'warn', durationMs: 0 }))}>
+                ShowManual
+            </button>
+            <button onClick={() => toast.dismiss(manualId())}>DismissManual</button>
+            <div>Log:{log()}</div>
+            <ToastViewport />
+        </>
+    );
+};
+
+// This is configuration. `theme` args feed <Theme> so the ThemedToast story can pin the `toast`
+// key; the unthemed stories keep the headless contract (no style attribute on toast nodes).
+const meta: Meta = {
+    title: 'Presource/React/Components/Toast',
+    component: React.memo(({ theme }: { theme?: any }) => (
+        <Theme theme={theme ?? {}}>
+            <ToastProvider>
+                <ToastStory />
+            </ToastProvider>
+        </Theme>
+    ))
+};
+
+export default meta;
+
+// Resolve a toast's wrapper by its message text: the message renders directly inside the toast
+// div, so closest('[data-state]') from any text node lands on that toast. Coerced to null so a
+// missing toast asserts toBeNull() (the `?.` chain would otherwise yield undefined).
+const toastOf = (message: string) =>
+    (screen.queryByText(message)?.closest('[data-state]') as HTMLElement | null) ?? null;
+
+// Force the act environment around act() calls: storybook forces IS_REACT_ACT_ENVIRONMENT on
+// during its own render/unmount, but play() runs with it off, and act() without it only warns
+// while still working. Same trick the runner uses (interaction-test.tsx unmountStoryCanvas).
+const inAct = async (fn: () => void | Promise<void>) => {
+    const previous = (globalThis as any).IS_REACT_ACT_ENVIRONMENT;
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    try {
+        await act(async () => {
+            await fn();
+        });
+    } finally {
+        (globalThis as any).IS_REACT_ACT_ENVIRONMENT = previous;
+    }
+};
+
+// Run fake timers under act so timer-driven setState (auto-dismiss, removal) flushes before the
+// next synchronous query. Every timer step in these plays goes through here.
+const advance = async (ms: number) => {
+    // Async arrow so inAct's callback is typed Promise<void>: advanceTimersByTimeAsync itself
+    // resolves VitestUtils, which the void-returning slot rejects (TS2322).
+    await inAct(async () => {
+        await vi.advanceTimersByTimeAsync(ms);
+    });
+};
+
+// Click a trigger button under act: the click's setState flushes synchronously, so the toast is
+// in the DOM by the time the click resolves.
+const click = async (name: string) => {
+    await inAct(() => {
+        fireEvent.click(screen.getByRole('button', { name }));
+    });
+};
+
+// Storybook
+export const ToastFlow = asTestStory(async () => {
+    vi.useFakeTimers();
+    try {
+        // Sticky toast: data-state/data-tone on the node, and the viewport is portaled to
+        // document.body — its parentElement IS body (outside the story canvas).
+        await click('ShowSticky');
+        const viewport = document.querySelector('[data-toast-viewport]') as HTMLElement;
+        await expect(viewport.parentElement).toBe(document.body);
+        await expect(toastOf('Sticky saved')?.getAttribute('data-state')).toBe('open');
+        await expect(toastOf('Sticky saved')?.getAttribute('data-tone')).toBe('ok');
+
+        // Timed toast (durationMs 1000): open at 999ms, closed at exactly 1000ms — onDismiss has
+        // fired by then (the log probe proves it) — and removed after the 200ms exit window.
+        await click('ShowTimed');
+        await advance(999);
+        await expect(toastOf('Timed note')?.getAttribute('data-state')).toBe('open');
+        await advance(1);
+        await expect(toastOf('Timed note')?.getAttribute('data-state')).toBe('closed');
+        await expect(screen.queryByText('Log:dismissed:Timed note')).toBeDefined();
+        await advance(200);
+        await expect(toastOf('Timed note')).toBeNull();
+
+        // Manual dismiss path: show returns an id the story captured; dismiss flips it to closed
+        // immediately (no timer wait), then the exit window drops it.
+        await click('ShowManual');
+        await expect(toastOf('Manual note')?.getAttribute('data-tone')).toBe('warn');
+        await click('DismissManual');
+        await expect(toastOf('Manual note')?.getAttribute('data-state')).toBe('closed');
+        await advance(200);
+        await expect(toastOf('Manual note')).toBeNull();
+
+        // Viewport rendering: the sticky toast is still the only survivor, rendered in the same
+        // portal container the timed/manual ones passed through.
+        await expect(viewport.querySelectorAll('[data-state]').length).toBe(1);
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+// StickyStays: durationMs 0 means NO auto-dismiss timer exists — 60s of fake time changes nothing.
+export const StickyStays = asTestStory(async () => {
+    vi.useFakeTimers();
+    try {
+        await click('ShowSticky');
+        await advance(60_000);
+        await expect(toastOf('Sticky saved')?.getAttribute('data-state')).toBe('open');
+    } finally {
+        vi.useRealTimers();
+    }
+});
+
+// ThemedToast: the `toast` theme key lands on every toast node (headless styling channel).
+export const ThemedToast = asStory({
+    args: { theme: { toast: { border: '2px solid red' } } },
+    play: async () => {
+        await click('ShowSticky');
+        await expect(toastOf('Sticky saved')?.style.border).toBe('2px solid red');
+    }
+});

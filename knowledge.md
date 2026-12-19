@@ -2,7 +2,7 @@
 
 All imports from `@presource/react` — React hooks, context stores, and builder utilities.
 
-> **Last verified:** 2026-12-18
+> **Last verified:** 2026-12-19
 > **Package name:** `@presource/react`
 > **Workspace dependencies:** `@presource/core` (used internally)
 > **Workspace consumers:** `@reloaded/headless`, `@reloaded/material`, `@reloaded/design`, `@library/workflow`, `@presource/test`, `@reloaded/pages`
@@ -27,6 +27,15 @@ All imports from `@presource/react` — React hooks, context stores, and builder
 ### Headless
 - [Headless Button](#headless-button)
 - [Flex Row / Flex Column](#flex-row--flex-column)
+
+### Design System
+- [Theme / useTheme](#theme--usetheme)
+- [Form](#form)
+- [Autosuggest](#autosuggest)
+- [MentionInput](#mentioninput)
+- [Overlay](#overlay)
+- [Feedback](#feedback)
+- [Navigation](#navigation)
 
 ### Context
 - [Global Context Store](#global-context-store)
@@ -81,7 +90,8 @@ function App() {
 Unstyled components that replace `@reloaded/headless` inside this package. They import no emotion and
 emit no CSS, no class string and no theme read — every visual is supplied by the consumer through
 `className` / `style`. State the component owns is published as `data-*` attributes so consumers can
-target it without knowing the styling.
+target it without knowing the styling. The themed [Design System](#design-system) families below keep
+the same no-CSS contract but add a `<Theme>` styling channel.
 
 ### Headless Button
 A raw `<button>` whose content is `label` (children still render when no label is given).
@@ -129,6 +139,149 @@ function MyComponent() {
 **Key concepts:**
 - `FlexRowProps` / `FlexColumnProps` — `React.ComponentPropsWithoutRef<'div'>`; children are the content
 - Each container publishes only its axis: `data-orientation="row"` / `data-orientation="column"`
+
+---
+
+## Design System
+
+Themed, unstyled component families built by the design-system build. Same headless contract as the
+[Headless](#headless) section (no emotion, no CSS, no classes) plus two styling channels:
+
+1. **`<Theme>` keys** — each component reads one scoped `React.CSSProperties` key from the nearest
+   `<Theme>` ancestor via `useTheme()` and merges it under its own `style` prop (consumer wins).
+2. **`data-*` attributes** — every piece of component-owned state is published as `data-*` so
+   consumers can style it with plain attribute selectors.
+
+Everything below is reachable from the `@presource/react` barrel (`src/components/index.ts` wires all
+family barrels; `form/index.ts` wires the whole form family).
+
+### Theme / useTheme
+
+`src/components/config/theme.tsx` — a `localContextStore`-backed config (same pattern as the Context
+section) read by every themed component.
+
+```tsx
+import { Theme, useTheme, themeStore } from '@presource/react';
+
+<Theme theme={{ button: { padding: 8 }, suggestList: { border: '1px solid' } }}>
+    <App />
+</Theme>;
+
+const theme = useTheme();        // live config of the nearest <Theme> ancestor (zero-arg read)
+themeStore().button = { ... };   // imperative write — re-renders subscribers
+```
+
+**Key concepts:**
+- `<Theme theme={json}>` merges its `theme` over the store defaults (`{ button: {}, input: {}, dropdown: {}, radio: {} }`); nesting `<Theme>` REPLACES the outer config (localContextStore semantics — providers merge over defaults, not over the parent context).
+- `ThemeConfig` types every family key (table below) and keeps an open `[key: string]: any` index signature, so consumer-specific themejson keys pass through untouched.
+- `useTheme()` returns the live config; `themeStore()` is the underlying store accessor.
+
+**ThemeConfig keys** (all optional `React.CSSProperties`):
+
+| Family | Keys |
+|---|---|
+| base | `button`, `input`, `dropdown`, `radio` |
+| form | `checkbox`, `checkboxGroup`, `switch`, `textarea`, `field` |
+| suggest | `suggest` (input), `suggestList`, `suggestOption` |
+| mention | `mention` (editor), `mentionList` (popup) |
+| overlay | `modal`, `modalBackdrop`, `popover`, `tooltip`, `drawer`, `drawerBackdrop` |
+| feedback | `toast`, `alert`, `badge`, `spinner`, `progress` |
+| navigation | `tabs`, `tab`, `tabActive`, `accordion`, `accordionItem` |
+
+### Form
+
+`src/components/form/` — one key per control; `label` renders inside every control that takes one.
+
+```tsx
+import { HeadlessInput, HeadlessDropdown, HeadlessRadioBox, Checkbox, CheckboxGroup, Switch, Textarea, FormField } from '@presource/react';
+
+<FormField label="Name" hint="First and last" required htmlFor="name">
+    <HeadlessInput id="name" label="Name" />
+</FormField>;
+```
+
+- `HeadlessInput` / `HeadlessDropdown` / `HeadlessRadioBox` — pre-existing trio (`input`/`dropdown`/`radio` keys); Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element.
+- `Checkbox` — `<input type="checkbox">`; `onChange(checked, event)`; `indeterminate` mirrors to `data-indeterminate`. Keys: `checkbox`. Hooks: `data-checked`, `data-disabled`, `data-indeterminate`.
+- `CheckboxGroup` — `options: { label, value, disabled? }[]`, `values`, `onChange(values)`, `orientation?`. Key: `checkboxGroup`. Hooks: `data-checked` per option, `data-orientation` on the root.
+- `Switch` — `<button>`; `checked` + `onChange(checked, event)`. Key: `switch`. Hook: `data-checked`.
+- `Textarea` — `autoGrow` + `maxRows` clamp (line-height derived). Key: `textarea`. Hook: `data-autosize`.
+- `FormField` — wrapper publishing validity. Key: `field`. Hooks: `data-required`, `data-invalid`.
+
+### Autosuggest
+
+`src/components/suggest/Autosuggest.tsx` — generic `Autosuggest<V = string>` combobox: sync `options`
+or debounced async `load(query, signal)` (stale responses discarded, prior request aborted), single
+and multiple modes (`values` implies multiple), `freeSolo` commit of the typed query, `groupBy`
+headers, `maxVisible` cap with a `+N more` row, `renderOption` / `renderEmpty` /
+`renderStatus({ loading, error, retry })` slots.
+
+```tsx
+<Autosuggest options={[{ value: 'a', label: 'Alpha' }]} value={v} onChange={(value) => setV(value)} />
+```
+
+Keys: `suggest` (input, merged under the `style` prop), `suggestList` (popup), `suggestOption`
+(rows). Hooks: `data-state="open|closed"`, `data-loading`, `data-error`, `data-empty`, `data-status`,
+`data-truncated` (root/input); per row `data-selected`, `data-active`, `data-disabled`, `data-group`.
+
+### MentionInput
+
+`src/components/mention/MentionInput.tsx` — generic `MentionInput<V = string>` contentEditable editor
+with `trigger+label` chips (default trigger `@`). `source` is a sync `string[]` or an async
+`(query, signal) => Promise<string[]>`; committed tokens serialize back to plain `trigger+label`
+text, so `defaultValue` round-trips through `onChange(text, mentions: MentionToken[])`. `renderMention`
+customizes chip bodies (statically rendered); `debounceMs` (default 150) applies to function sources;
+`maxVisible` (default 100) truncates the popup.
+
+Keys: `mention` (editor), `mentionList` (popup). Hooks: `data-mention-root`, `data-mention-input`,
+`data-placeholder`, `data-state="open|closed"`, `data-mention-popup`, per row `data-mention-option` +
+`data-index` + `data-active`, `data-mention-note`; chips carry `data-mention` (id) and
+`data-mention-label` (the serialization pair).
+
+### Overlay
+
+`src/components/overlay/` — portal-based surfaces sharing a layer stack (`stack.ts`, Esc/backdrop act
+on the top layer only), focus helpers (`focus.ts`) and placement math (`position.ts`;
+`OverlayPlacement = 'top' | 'bottom' | 'left' | 'right'`). `OverlayCloseReason = 'escape' |
+'backdrop' | 'button'` is exported; the helper modules are internal (not in the barrel).
+
+- `Modal` — `open`, `onClose(reason)`, `title?`, `dismissable?`, `returnFocus?` (default true),
+  `backdropClassName/backdropStyle`. Keys: `modal`, `modalBackdrop`. Hooks: wrapper `data-overlay="modal"` + `data-state="open|closed"`, backdrop `data-backdrop`.
+- `Popover` (+ `Menu` alias, `MenuProps`) — `trigger?`, `anchor?: HTMLElement | null`, `placement?`,
+  controlled `open?/onOpenChange?` or uncontrolled `defaultOpen?`. Key: `popover`. Hooks: `data-overlay="popover"`, `data-state`, `data-placement`.
+- `Tooltip` — `content`, `placement?`, `delayMs?`. Key: `tooltip`. Hooks: `data-overlay="tooltip"`, `data-state`, `data-placement`.
+- `Drawer` — `open`, `onClose()`, `side?: 'left' | 'right'` (default right), backdrop props. Keys:
+  `drawer`, `drawerBackdrop`. Hooks: wrapper `data-overlay="drawer"` + `data-side` + `data-state`, backdrop `data-backdrop`.
+
+### Feedback
+
+`src/components/feedback/` — tones are `'neutral' | 'info' | 'ok' | 'warn' | 'bad'` everywhere
+(`ToastTone`/`AlertTone`/`BadgeTone`).
+
+- `ToastProvider` + `useToast()` + `ToastViewport` — one queue per provider: `show(toast) => id`,
+  `dismiss(id)`, `list: ToastItem[]`. `ToastInput = { message, tone?, durationMs? (default 4000, 0 =
+  sticky), onDismiss? }`; items add `id` + `state: 'open' | 'closed'` (closed items linger 200ms).
+  Render `<ToastViewport />` once under the provider. Key: `toast`. Hooks: `data-toast-viewport`,
+  per toast `data-tone`, `data-state`.
+- `Alert` — `tone?`, `role?: 'alert' | 'status'` (polite default), `onDismiss?` renders a dismiss
+  button. Key: `alert`. Hook: `data-tone`.
+- `Badge` — `tone?`, `dot?` (empty marker). Key: `badge`. Hook: `data-tone`.
+- `Spinner` — `label?` (accessible name); emits no ring — the theme/className supplies motion.
+  Key: `spinner`.
+- `Progress` — `value?`/`max?`; omitted `value` means indeterminate. Key: `progress`. Hook:
+  `data-indeterminate`.
+
+### Navigation
+
+`src/components/navigation/` — ARIA-pattern keyboard support, no focus stealing on traversal.
+
+- `Tabs` — fully controlled: `value`, `onChange(id)`, `tabs: { id, label, disabled? }[]`,
+  `renderPanel?(id)` renders a `role="tabpanel"` region. ArrowLeft/Right wrap + skip disabled,
+  Home/End. Keys: `tabs` (tablist root), `tab`, `tabActive` (active last — overrides `tab`). Hook:
+  `data-selected` on the active tab.
+- `Accordion` — `items: { id, header, content }[]`; hybrid controlled/uncontrolled via
+  `openIds?` / `defaultOpenIds?` + `onChange(ids)` (FULL next list); `multiple?` (default false: one
+  open at a time). Keys: `accordion` (container), `accordionItem` (per item wrapper). Hook:
+  `data-open="true|false"` per item.
 
 ---
 
