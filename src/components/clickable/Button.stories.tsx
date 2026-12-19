@@ -30,7 +30,7 @@ const meta: Meta = {
 
         return (
             // Theme provides the selected sample json down the local context (../config/theme):
-            // Button merges its `button` key underneath the consumer's own style prop.
+            // Button merges its primitive derivation underneath the consumer's own style prop.
             <Theme theme={selected ?? {}}>
                 {/* Consumer-owned visuals: className + style are the only channels this component has. */}
                 <ButtonUnit
@@ -89,18 +89,21 @@ export const Button = asStory({
 });
 
 // Light-theme variant: per-story args pick the 'light' sample by key (the same resolution path the
-// control takes), and the play pins what the themed render must show — React turns the numeric
-// borderRadius/fontSize into px on the DOM, and the consumer's display still rides on top because
-// Button merges the theme's `button` key underneath its own style prop (Button.tsx, themedStyle).
+// control takes), and the play pins what the themed render must show — the base primitives derive
+// the button skin through buttonStyle (themeUtils.ts): borderRadius/padding/fontSize are rem
+// numbers (0.5rem / 1rem / 1rem under the light sample), the border composes from borderColor +
+// borderSize (R5), and the consumer's display still rides on top because Button merges the
+// derivation underneath its own style prop.
 export const LightTheme = asStory({
     args: { theme: 'light' },
     play: async () => {
         // Same async-expect rule as the Button story above.
         const styled = await $dom.button('Clicked 0').element();
-        // The consumer's own display survives (it wins the merge) and the theme's keys land.
+        // The consumer's own display survives (it wins the merge) and the derived keys land.
         await expect(styled.style.display).toBe('inline-flex');
-        await expect(styled.style.borderRadius).toBe('6px');
-        await expect(styled.style.fontSize).toBe('14px');
-        await expect(styled.style.padding).toBe('6px 12px');
+        await expect(styled.style.borderRadius).toBe('0.5rem');
+        await expect(styled.style.fontSize).toBe('1rem');
+        await expect(styled.style.padding).toBe('1rem');
+        await expect(styled.style.border).toBe('0.0625rem solid #d1d5db');
     }
 });

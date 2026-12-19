@@ -39,7 +39,7 @@ export const Badge = asStory({
     play: async () => {
         // The full contract in one exact assertion: every [data-tone] node with its tone and text.
         // 'Live' keeps its children; the empty badge and the dot marker render nothing (the dot's
-        // visuals belong to the theme's `badge` key — the component emits none).
+        // visuals belong to the derived badge surface — the component emits none).
         const badges = Array.from(document.querySelectorAll('[data-tone]')) as HTMLElement[];
         await expect(
             badges.map((badge) => [badge.getAttribute('data-tone'), badge.textContent])
@@ -54,14 +54,15 @@ export const Badge = asStory({
     }
 });
 
-// Themed variant: the 'light' sample's `badge` key lands on every badge node (React turns the
-// numeric borderRadius/fontSize into px on the DOM).
+// Themed variant: the 'light' sample's primitives land through badgeStyle's derivation — the base
+// background/color, a pill radius FROM the base padding, quarter-base padding and the small-font
+// step (fontSize - 0.125rem).
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {
         const badges = Array.from(document.querySelectorAll('[data-tone]')) as HTMLElement[];
-        await expect(badges[0].style.background).toBe('#e5e7eb');
-        await expect(badges[0].style.borderRadius).toBe('999px');
-        await expect(badges[0].style.fontSize).toBe('12px');
+        await expect(badges[0].style.background).toBe('#ffffff');
+        await expect(badges[0].style.borderRadius).toBe('1rem');
+        await expect(badges[0].style.fontSize).toBe('0.875rem');
     }
 });

@@ -72,14 +72,15 @@ export const Dismiss = asTestStory(async () => {
     await expect(screen.queryByText('Status text')).toBeDefined();
 });
 
-// ThemedAlert — theme merge, consumer wins: the theme's `alert` key styles the unstyled alert
-// (red), while the consumer's own style prop (green) overrides the same key on the second alert.
+// ThemedAlert — primitive derivation, consumer wins: the theme's base tokens (color red + a
+// borderColor/borderSize pair composing the border at render time, R5) style the unstyled alert,
+// while the consumer's own style prop (green) overrides the same key on the second alert.
 export const ThemedAlert = asStory({
-    args: { theme: { alert: { color: 'red', border: '1px solid red' } } },
+    args: { theme: { color: 'red', borderColor: 'red', borderSize: 1 } },
     play: async () => {
         const themed = await $dom.text('Warning text').element();
         await expect(themed.style.color).toBe('red');
-        await expect(themed.style.border).toBe('1px solid red');
+        await expect(themed.style.border).toBe('1rem solid red');
 
         const override = await $dom.text('Status text').element();
         await expect(override.style.color).toBe('green');

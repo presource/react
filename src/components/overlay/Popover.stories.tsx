@@ -160,7 +160,8 @@ export const InlineFallback = asStory({
     }
 });
 
-// Theme merge: the light sample's `popover` key lands; the consumer's style prop wins conflicts.
+// Primitive derivation: the light sample's base tokens land through surfaceStyle; the consumer's
+// style prop wins conflicts.
 export const ThemeMerge = asStory({
     args: { theme: 'light' },
     component: React.memo(({ theme }: { theme?: any }) => {
@@ -186,9 +187,10 @@ export const ThemeMerge = asStory({
         await $dom.button('Toggle popover').click();
 
         const surface = popoverSurface();
-        // Theme-only keys land; the consumer's borderRadius 1 wins over the theme's 6.
+        // Derived keys land (surfaceStyle: full base padding); the consumer's borderRadius 1 wins
+        // over the derived '0.5rem'.
         await expect(surface.style.background).toBe('#ffffff');
-        await expect(surface.style.padding).toBe('8px');
+        await expect(surface.style.padding).toBe('1rem');
         await expect(surface.style.borderRadius).toBe('1px');
         // The computed position still rides underneath (zero-rect anchor => gap 8 at the origin).
         await expect(surface.style.position).toBe('fixed');

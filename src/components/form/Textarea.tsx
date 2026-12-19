@@ -1,9 +1,11 @@
 import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
-import { useTheme } from '../config';
+// controlStyle derives the field visuals from the theme primitives (same derivation as Input.tsx) —
+// no `textarea` key (R1).
+import { controlStyle, useTheme } from '../config';
 
-// Textarea: native textarea passthrough per the family contract (Input.tsx); theme
-// channel is the `textarea` key, consumer style wins. The addition is `autoGrow`: height math on
+// Textarea: native textarea passthrough per the family contract (Input.tsx); visuals derive from
+// the theme primitives via controlStyle, consumer style wins. The addition is `autoGrow`: height math on
 // every input — collapse to 'auto' so scrollHeight reflects the true content height, then write
 // that height back (the comfy AutoGrowTextarea concept, minus its emotion chrome and clipboard
 // paste). `maxRows` clamps the grown height to maxRows * lineHeight so a long value scrolls
@@ -38,8 +40,7 @@ const lineHeightPx = (el: HTMLTextAreaElement): number => {
 export const Textarea = React.memo((props: TextareaProps) => {
     const { label, style, className, autoGrow, maxRows, onChange, ...rest } = props;
 
-    const themedStyle = useTheme().textarea;
-    const mergedStyle = themedStyle ? { ...themedStyle, ...style } : style;
+    const mergedStyle = { ...controlStyle(useTheme()), ...style };
 
     const textareaRef = React.useRef<HTMLTextAreaElement | null>(null);
 

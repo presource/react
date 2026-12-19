@@ -21,7 +21,7 @@ const meta: Meta = {
 
         return (
             // Theme provides the selected sample json down the local context (../config/theme):
-            // Input merges its `input` key underneath the consumer's own style prop.
+            // Input merges its primitive derivation underneath the consumer's own style prop.
             <Theme theme={selected ?? {}}>
                 <InputUnit label="Email" placeholder="you@example.com" defaultValue="" />
             </Theme>
@@ -64,15 +64,16 @@ export const Input = asStory({
 });
 
 // Light-theme variant: per-story args pick the 'light' sample by key (the same resolution path the
-// control takes), and the play pins what the themed render must show — React turns the numeric
-// borderRadius/fontSize into px on the DOM, and the theme's `input` key lands on the control.
+// control takes), and the play pins what the themed render must show — controlStyle derives the
+// control skin from the primitives: the control radius is the base radius minus the border width
+// (0.5 - 0.0625 = 0.4375rem), the padding is half the base (0.5rem), the fontSize is the base (1rem).
 export const LightTheme = asStory({
     args: { theme: 'light' },
     play: async () => {
         // Same async-expect rule as the Input story above.
         const input = document.querySelector('input') as HTMLInputElement;
-        await expect(input.style.borderRadius).toBe('4px');
-        await expect(input.style.padding).toBe('4px 8px');
-        await expect(input.style.fontSize).toBe('14px');
+        await expect(input.style.borderRadius).toBe('0.4375rem');
+        await expect(input.style.padding).toBe('0.5rem');
+        await expect(input.style.fontSize).toBe('1rem');
     }
 });

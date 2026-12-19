@@ -1,7 +1,11 @@
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-// Relative imports — see Modal.tsx for the cycle rule.
+// Relative imports — see Modal.tsx for the cycle rule. The panel skin derives from the theme
+// PRIMITIVES via drawerStyle (inner-side border from borderColor+borderSize) and the scrim via
+// scrimStyle (the `backdrop` primitive; aliased because the component destructures a
+// `backdropStyle` PROP) — no drawer/drawerBackdrop keys (R1).
 import { useTheme } from '../config';
+import { backdropStyle as scrimStyle, drawerStyle } from '../config';
 import { cycleTabFocus } from './focus';
 import { lockBodyScroll, pushOverlayLayer, removeOverlayLayer, topOverlayLayer, unlockBodyScroll } from './stack';
 import type { OverlayLayerEntry } from './stack';
@@ -9,7 +13,7 @@ import type { OverlayLayerEntry } from './stack';
 // Drawer — the overlay+panel side sheet. Same lifecycle machinery as Modal (stack entry,
 // ref-counted scroll lock, focus trap + restore, portal to document.body, data-state), pinned API:
 // open / onClose / side ('left' | 'right', default 'right'). The side is published as data-side;
-// no inline positioning — the `drawer` / `drawerBackdrop` theme keys (and className/style) own
+// no inline positioning — the derived panel/scrim skins (and className/style) own
 // every visual. Esc close rides the shared top-layer stack channel; a backdrop click closes too
 // (the contract lists Esc explicitly; the backdrop is the family-standard companion affordance).
 export type DrawerSide = 'left' | 'right';
@@ -19,10 +23,10 @@ export type DrawerProps = {
     onClose: () => void;
     side?: DrawerSide;
     children?: React.ReactNode;
-    // Panel styling channels (consumer wins over the theme's `drawer` key).
+    // Panel styling channels (consumer wins over the derived panel surface).
     className?: string;
     style?: React.CSSProperties;
-    // Backdrop styling channels (consumer wins over the theme's `drawerBackdrop` key).
+    // Backdrop styling channels (consumer wins over the derived scrim).
     backdropClassName?: string;
     backdropStyle?: React.CSSProperties;
 };
@@ -106,10 +110,10 @@ export const Drawer = React.memo((props: DrawerProps) => {
     };
 
     const theme = useTheme();
-    const themedDrawer = theme.drawer;
-    const themedBackdrop = theme.drawerBackdrop;
-    const panelStyle = themedDrawer ? { ...themedDrawer, ...style } : style;
-    const backdropStyleMerged = themedBackdrop ? { ...themedBackdrop, ...backdropStyle } : backdropStyle;
+    // Theme derivations under consumer style — consumer wins. The panel border lands on the INNER
+    // side only (a left drawer's visible edge is borderLeft), composed from borderColor+borderSize.
+    const panelStyle = { ...drawerStyle(theme, side), ...style };
+    const backdropStyleMerged = { ...scrimStyle(theme), ...backdropStyle };
 
     if (typeof document === 'undefined') return null;
 

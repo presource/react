@@ -28,7 +28,7 @@ const meta: Meta = {
 
         return (
             // Theme provides the selected sample json down the local context (../config/theme):
-            // Dropdown merges its `dropdown` key underneath the consumer's own style prop.
+            // Dropdown merges its primitive derivation underneath the consumer's own style prop.
             <Theme theme={selected ?? {}}>
                 <DropdownUnit label="Size" options={sizeOptions} defaultValue="m" />
             </Theme>
@@ -76,15 +76,15 @@ export const Dropdown = asStory({
 });
 
 // Light-theme variant: per-story args pick the 'light' sample by key (the same resolution path the
-// control takes), and the play pins what the themed render must show — React turns the numeric
-// borderRadius/fontSize into px on the DOM, and the theme's `dropdown` key lands on the select.
+// control takes), and the play pins what the themed render must show — controlStyle derives the
+// select skin from the primitives (radius = base minus border width, half-base padding, base fontSize).
 export const LightTheme = asStory({
     args: { theme: 'light' },
     play: async () => {
         // Same async-expect rule as the Dropdown story above.
         const select = document.querySelector('select') as HTMLSelectElement;
-        await expect(select.style.borderRadius).toBe('4px');
-        await expect(select.style.padding).toBe('4px 8px');
-        await expect(select.style.fontSize).toBe('14px');
+        await expect(select.style.borderRadius).toBe('0.4375rem');
+        await expect(select.style.padding).toBe('0.5rem');
+        await expect(select.style.fontSize).toBe('1rem');
     }
 });

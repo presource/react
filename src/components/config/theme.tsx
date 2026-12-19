@@ -40,64 +40,56 @@ const motionVars = (motion?: ThemeMotion, colors?: ThemeColors): React.CSSProper
 };
 
 // Theme configuration grabbed from local context, so any unstyled component under a <Theme>
-// ancestor can style itself without prop passing. The shape is deliberately open: the scoped keys
-// carry React.CSSProperties for their component family, and any other keys (the themejson) pass
-// through untouched for consumers to read via useTheme().
+// ancestor can style itself without prop passing.
 //
-// Typed keys — each mirrors an actual read site in the component families (grep useTheme() under
-// src/components): form (Input/Dropdown/RadioBox predate the build; Checkbox/CheckboxGroup/Switch/
-// Textarea/FormField landed with T1), suggest (Autosuggest.tsx: suggest/suggestList/suggestOption),
-// mention (MentionInput.tsx: mention/mentionList), overlay (Modal/Popover/Tooltip/Drawer.tsx),
-// feedback (Toast/Alert/Badge/Spinner/Progress.tsx) and navigation (Tabs/Accordion.tsx).
+// PRIMITIVE-ONLY CONTRACT (R1): the config carries base tokens — NOT per-component keys. Every
+// component derives its visuals from these primitives through themeUtils.ts (slight per-component
+// variation is computed from the base tokens, never a separate theme key). No `border` shorthand
+// (R5): borders compose at render time from borderColor + borderSize (+ borderRadius where a
+// radius is needed).
+//
+// COLOR TOKENS are plain CSS color strings; SIZE TOKENS are plain NUMBERS (R3) interpreted as
+// REM (R4): `padding: 1` means one rem. All derivation math happens in rem space BEFORE the
+// `rem()` conversion at render time (React renders bare numbers as px, so every token-derived
+// number must pass through themeUtils.rem).
+//
+// `accentColor` and `shadow`/`backdrop` are the minimal extras: accent tints radio/checkbox/switch
+// and the active tab (falls back to colors.primary when absent); shadow is an elevation number
+// from which elevated surfaces compose their box-shadow; backdrop is the overlay scrim tint,
+// which no opaque primitive can derive losslessly.
 export type ThemeConfig = {
-    button?: React.CSSProperties;
-    input?: React.CSSProperties;
-    dropdown?: React.CSSProperties;
-    radio?: React.CSSProperties;
-    checkbox?: React.CSSProperties;
-    checkboxGroup?: React.CSSProperties;
-    switch?: React.CSSProperties;
-    textarea?: React.CSSProperties;
-    field?: React.CSSProperties;
-    suggest?: React.CSSProperties;
-    suggestList?: React.CSSProperties;
-    suggestOption?: React.CSSProperties;
-    mention?: React.CSSProperties;
-    mentionList?: React.CSSProperties;
-    modal?: React.CSSProperties;
-    modalBackdrop?: React.CSSProperties;
-    popover?: React.CSSProperties;
-    tooltip?: React.CSSProperties;
-    drawer?: React.CSSProperties;
-    drawerBackdrop?: React.CSSProperties;
-    toast?: React.CSSProperties;
-    alert?: React.CSSProperties;
-    badge?: React.CSSProperties;
-    spinner?: React.CSSProperties;
-    progress?: React.CSSProperties;
-    tabs?: React.CSSProperties;
-    tab?: React.CSSProperties;
-    tabActive?: React.CSSProperties;
-    tabsPanel?: React.CSSProperties;
-    accordion?: React.CSSProperties;
-    accordionItem?: React.CSSProperties;
+    // Colors — any CSS color string.
+    background?: string;
+    color?: string;
+    borderColor?: string;
+    backdrop?: string;
+    accentColor?: string;
+    // Sizes/spacing — plain numbers, rem units (R3/R4).
+    borderSize?: number;
+    borderRadius?: number;
+    padding?: number;
+    fontSize?: number;
+    shadow?: number;
     // Typed non-CSSProperties families (R5): motion sets custom properties on the <Theme>
-    // wrapper; colors.primary retints --presource-accent. See ThemeMotion/ThemeColors above.
+    // wrapper (numbers stay ms — this family is NOT rem); colors.primary retints
+    // --presource-accent. See ThemeMotion/ThemeColors above.
     motion?: ThemeMotion;
     colors?: ThemeColors;
+    // Open pass-through for consumer-specific themejson keys (theme.stories.tsx probes `custom`).
     [key: string]: any;
 };
 
 // One store per package, mirroring @reloaded/design's theme-store pattern (localContextStore +
 // accessor hooks). Nesting <Theme> replaces the outer config (ContextProvider merges its `data`
-// over the store defaults, not over the parent context) — localContextStore semantics.
-const context = localContextStore<ThemeConfig>({ button: {}, input: {}, dropdown: {}, radio: {} });
+// over the store defaults, not over the parent context) — localContextStore semantics. The
+// default is empty: no tokens => every derivation yields {} => the unstyled contract holds.
+const context = localContextStore<ThemeConfig>({});
 
 export const ThemeContextProvider = context.ContextProvider;
 export const themeStore = context.contextStore;
 
 export type ThemeProps = {
-    // The theme json; merged over the store defaults ({ button: {} }).
+    // The theme json; merged over the store defaults ({}).
     theme?: ThemeConfig;
     children?: React.ReactNode;
 };

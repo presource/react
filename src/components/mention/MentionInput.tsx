@@ -26,11 +26,10 @@
 //
 // STYLING CONTRACT
 // ---------------
-// No emotion/CSS files/classes. Visuals arrive via the Theme: the editor merges the `mention` key
-// of the nearest <Theme> ancestor under nothing (consumer props are absent by design — Theme is
-// the styling channel); the popup merges `mentionList`. Functional layout the component must own
-// (popup anchoring) is inline: wrapper position:relative, popup position:absolute at caret-anchored
-// top/left, popup display:none while closed. State is published as data attributes: the popup
+// No emotion/CSS files/classes. Visuals arrive via the Theme: the editor derives from the theme
+// PRIMITIVES via controlStyle and the popup via listStyle (no mention/mentionList keys, R1).
+// Functional layout the component must own (popup anchoring) is inline: wrapper position:relative,
+// popup position:absolute at caret-anchored top/left, popup display:none while closed. State is published as data attributes: the popup
 // always exists with data-state="open|closed"; rows are data-mention-option with data-index and
 // data-active="true" on the highlighted row; notes are data-mention-note="loading|empty|error|
 // truncated". The editor publishes data-mention-input, data-placeholder, aria-expanded.
@@ -53,7 +52,7 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { useReferenceHook, useStateHook } from '../../hooks';
-import { useTheme } from '../config';
+import { controlStyle, listStyle, useTheme } from '../config';
 import type { MentionInputProps, MentionToken } from './types';
 
 // Defaults pinned by the public contract.
@@ -466,7 +465,10 @@ const MentionInputUnit = <V = string,>(props: MentionInputProps<V>): React.React
     }, []);
 
     // ── Render ──
+    // Theme derivations from the primitives: controlStyle skins the editor, listStyle the popup.
     const themed = useTheme();
+    const editorStyle = controlStyle(themed);
+    const popupTheme = listStyle(themed);
     const state = popup();
     const open = state !== null;
     const visible = open ? visibleOptions() : [];
@@ -492,7 +494,7 @@ const MentionInputUnit = <V = string,>(props: MentionInputProps<V>): React.React
                 aria-autocomplete="list"
                 aria-expanded={open}
                 aria-disabled={disabled}
-                style={themed.mention}
+                style={editorStyle}
                 onInput={handleInput}
                 onKeyDown={handleKeyDown}
                 onKeyUp={handleKeyUp}
@@ -507,7 +509,7 @@ const MentionInputUnit = <V = string,>(props: MentionInputProps<V>): React.React
                 data-state={open ? 'open' : 'closed'}
                 role="listbox"
                 style={{
-                    ...(themed.mentionList ?? {}),
+                    ...popupTheme,
                     position: 'absolute',
                     top: `${state?.top ?? 0}px`,
                     left: `${state?.left ?? 0}px`,

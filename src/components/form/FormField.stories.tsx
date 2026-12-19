@@ -66,21 +66,27 @@ export const FormField = asStory({
         await expect(container.id).toBe('email-field');
         await expect(container.getAttribute('data-invalid')).toBe('true');
         await expect(container.className).toBe('consumer-field');
-        await expect(container.getAttribute('style')).toBe(null);
+        // Structural layout is component-owned (Tabs precedent): the stacked column lands even
+        // under 'none'; the gap is token-derived (padding / 4) and absent without a token.
+        await expect(container.style.display).toBe('flex');
+        await expect(container.style.flexDirection).toBe('column');
+        await expect(container.style.gap).toBe('');
 
         // The wiring target exists in the children: a control with the matching id.
         await expect(document.querySelector('#email-input')?.tagName).toBe('INPUT');
     }
 });
 
-// Themed + error-cleared variant: the 'light' sample's `field` key (display 'flex') lands on the
-// container and data-invalid disappears once the error node is gone (withError false).
+// Themed + error-cleared variant: the 'light' sample's primitives land through fieldStyle's
+// derivation (stacked column, gap = base padding / 4) and data-invalid disappears once the error
+// node is gone (withError false).
 export const Themed = asStory({
     args: { theme: 'light', withError: false },
     play: async () => {
         const label = await $dom.text('Email').element();
         const container = label.parentElement as HTMLDivElement;
         await expect(container.style.display).toBe('flex');
+        await expect(container.style.gap).toBe('0.25rem');
         await expect(container.getAttribute('data-invalid')).toBe(null);
         // The error node is gone entirely — no element in the canvas renders its text.
         await expect(document.body.textContent?.includes('Required')).toBe(false);

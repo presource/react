@@ -2,13 +2,14 @@ import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle
 // (src/index.ts -> components -> suggest -> Autosuggest.tsx -> src/index.ts). Same rule as Button.tsx.
 import { useReferenceHook, useStateHook } from '../../hooks';
-import { useTheme } from '../config';
+import { controlStyle, listStyle, optionStyle, useTheme } from '../config';
 import type { AutosuggestOption, AutosuggestProps } from './types';
 
 // Unified combobox superset (T3B). Family contract (see Button.tsx / Input.tsx): no
-// emotion, no CSS files, no classes of its own — visuals arrive via className/style + the
-// `suggest` (input) / `suggestList` (popup) / `suggestOption` (row) theme keys merged under the
-// consumer's style (consumer wins), and state is published as data-* attributes
+// emotion, no CSS files, no classes of its own — visuals arrive via className/style + theme
+// PRIMITIVE derivations (controlStyle for the input, listStyle for the popup, optionStyle for the
+// rows — no suggest/suggestList/suggestOption keys, R1), each merged under the consumer's style
+// (consumer wins), and state is published as data-* attributes
 // (data-state="open|closed", data-loading, data-error, data-active, data-selected, data-disabled,
 // data-group, data-truncated) so consumers style off them without any component-owned CSS.
 //
@@ -56,12 +57,13 @@ const AutosuggestImpl = <V,>(props: AutosuggestProps<V>): React.ReactElement => 
     // Multiple mode: the explicit flag wins; otherwise the `values` prop implies it (MUI shape).
     const multipleMode = multiple ?? values !== undefined;
 
-    // Theme channels: one key per visual element, each merged under the consumer's own style the
-    // way Button.tsx merges `button` under `style`. `style` is the input's consumer channel (the
-    // root gets className; popup/rows are themed-only — consumers reach them via data-* selectors).
+    // Theme channels: the input/popup/rows each derive from the theme PRIMITIVES via
+    // controlStyle/listStyle/optionStyle, the input's derivation merging under the consumer's own
+    // style the way Button.tsx merges its derivation under `style`. `style` is the input's consumer
+    // channel (the root gets className; popup/rows are themed-only — consumers reach them via
+    // data-* selectors).
     const theme = useTheme();
-    const inputTheme = theme.suggest;
-    const mergedInputStyle = inputTheme ? { ...inputTheme, ...style } : style;
+    const mergedInputStyle = { ...controlStyle(theme), ...style };
 
     const rootRef = useReferenceHook<HTMLDivElement | null>(null);
 
@@ -394,7 +396,7 @@ const AutosuggestImpl = <V,>(props: AutosuggestProps<V>): React.ReactElement => 
                 data-selected={isSelected(option) ? 'true' : undefined}
                 data-disabled={option.disabled ? 'true' : undefined}
                 data-group={group}
-                style={theme.suggestOption}
+                style={optionStyle(theme)}
                 // Race guard: preventDefault on mousedown keeps focus on the input, so blur never
                 // beats the click that commits the row.
                 onMouseDown={event => event.preventDefault()}
@@ -434,7 +436,7 @@ const AutosuggestImpl = <V,>(props: AutosuggestProps<V>): React.ReactElement => 
                 onBlur={handleBlur}
             />
             {isOpen && (
-                <div role="listbox" id={listId} style={theme.suggestList}>
+                <div role="listbox" id={listId} style={listStyle(theme)}>
                     {rows}
                     {/* Truncated-note row: only when maxVisible clipped the filtered list. */}
                     {clippedCount > 0 && <div data-truncated="true">{`+${clippedCount} more`}</div>}

@@ -1,6 +1,9 @@
 import React from 'react';
 import { useStateHook } from '../../hooks';
-import { useTheme } from '../config';
+// Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
+// The item skin derives from the theme PRIMITIVES via borderStyle (composed border, R5) + the base
+// radius/padding (rem, R3/R4) — no accordion/accordionItem keys (R1).
+import { borderStyle, rem, useTheme } from '../config';
 
 // One accordion entry: id keys open state and the header/region wiring, header is the button
 // content, content the region body.
@@ -14,8 +17,8 @@ export type AccordionItem = {
 // and the intersection would poison the parameter type at call sites.
 export type AccordionProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'onChange'> & {
     // Restated styling channels (identical declarations to the base type): className/style on the
-    // container merge under the `accordion` theme key — consumer wins. Each item wrapper merges
-    // the `accordionItem` key (no per-item consumer prop).
+    // container merge under the derived container skin — consumer wins. Each item wrapper derives
+    // its border/radius from the primitives (no per-item consumer prop).
     className?: string;
     style?: React.CSSProperties;
     items: AccordionItem[];
@@ -34,19 +37,20 @@ export type AccordionProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'onChan
 const HEADER_TRANSITION =
     'background var(--presource-motion-fast, 120ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))';
 
-// Component-owned STRUCTURAL defaults (R2) — merged FIRST (default < theme < consumer, same
+// Component-owned STRUCTURAL defaults (R2) — merged FIRST (default < derived < consumer, same
 // order as Tabs). Stacked container + reset header button make an <Accordion> an accordion with
-// zero theme; the opt-in stylesheet skins hover/focus on the [data-open] > button hook.
-const CONTAINER_DEFAULT: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
+// zero theme; the opt-in stylesheet skins hover/focus on the [data-open] > button hook. Structural
+// gap goes through rem() so it renders as '0.25rem' (= 4px) — a BARE number would render as px.
+// The reset carries NO border:'none' string (R5): edges arrive only through the derived
+// item border (borderColor+borderSize composed at render time).
+const CONTAINER_DEFAULT: React.CSSProperties = { display: 'flex', flexDirection: 'column', gap: rem(0.25) };
 const HEADER_DEFAULT: React.CSSProperties = {
     background: 'none',
-    border: 'none',
     cursor: 'pointer',
     font: 'inherit',
     color: 'inherit',
     textAlign: 'left',
     width: '100%',
-    padding: '10px 12px',
     transition: HEADER_TRANSITION
 };
 
@@ -98,8 +102,18 @@ export const Accordion = React.memo((props: AccordionProps) => {
     };
 
     const theme = useTheme();
-    // default < theme.accordion < consumer style.
-    const mergedContainerStyle = { ...CONTAINER_DEFAULT, ...theme.accordion, ...style };
+    // default < derived < consumer style. The container keeps its structural stacking; the gap
+    // derives from the base padding (quarter of it — the FormField rhythm).
+    const mergedContainerStyle = {
+        ...CONTAINER_DEFAULT,
+        ...(theme.padding !== undefined && { gap: rem(theme.padding / 4) }),
+        ...style
+    };
+    // The item skin: composed border (R5) + base radius, and the header's padding is the base
+    // padding token — all derived per item, no accordionItem key.
+    const itemSkin = borderStyle(theme);
+    const itemRadius = theme.borderRadius !== undefined ? rem(theme.borderRadius) : undefined;
+    const headerPadding = theme.padding !== undefined ? rem(theme.padding) : undefined;
 
     return (
         <div {...rest} style={mergedContainerStyle}>
@@ -107,13 +121,13 @@ export const Accordion = React.memo((props: AccordionProps) => {
                 const isOpen = open.includes(item.id);
 
                 return (
-                    <div key={item.id} data-open={isOpen ? 'true' : 'false'} style={theme.accordionItem}>
+                    <div key={item.id} data-open={isOpen ? 'true' : 'false'} style={{ ...itemSkin, borderRadius: itemRadius }}>
                         <button
                             type="button"
                             id={`presource-accordion-header-${item.id}`}
                             aria-expanded={isOpen}
                             aria-controls={`presource-accordion-panel-${item.id}`}
-                            style={HEADER_DEFAULT}
+                            style={{ ...HEADER_DEFAULT, ...(headerPadding !== undefined && { padding: headerPadding }) }}
                             onClick={() => toggle(item.id)}
                         >
                             {item.header}

@@ -216,8 +216,8 @@ export const Backdrop = asTestStory(async () => {
     await expect(reasonsText()).toBe('backdrop');
 });
 
-// Theme merge: the light sample's `modal`/`modalBackdrop` keys land, and the consumer's style /
-// backdropStyle props win on conflicting keys (borderRadius, opacity).
+// Primitive derivation: the light sample's base tokens land through surfaceStyle/backdropStyle,
+// and the consumer's style / backdropStyle props win on conflicting keys (borderRadius, opacity).
 export const ThemeMerge = asStory({
     args: { theme: 'light' },
     play: async () => {
@@ -226,13 +226,14 @@ export const ThemeMerge = asStory({
         const panel = dialogPanel();
         const backdrop = document.querySelector('[data-backdrop="modal"]') as HTMLElement;
 
-        // Theme-only keys land verbatim (React keeps string values as written).
+        // Derived keys land (border composed from borderColor + borderSize, R5; padding is the
+        // full base token in rem).
         await expect(panel.style.background).toBe('#ffffff');
-        await expect(panel.style.padding).toBe('16px');
-        await expect(panel.style.border).toBe('1px solid #d1d5db');
+        await expect(panel.style.padding).toBe('1rem');
+        await expect(panel.style.border).toBe('0.0625rem solid #d1d5db');
         await expect(backdrop.style.background).toBe('rgba(17, 24, 39, 0.4)');
 
-        // Consumer style wins the conflict: theme borderRadius 6 => '6px' loses to the prop's 2.
+        // Consumer style wins the conflict: the derived borderRadius '0.5rem' loses to the prop's 2.
         await expect(panel.style.borderRadius).toBe('2px');
         await expect(backdrop.style.opacity).toBe('0.9');
     }

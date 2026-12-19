@@ -3,6 +3,9 @@ import { createPortal } from 'react-dom';
 // Relative imports, not '@presource/react': a self-referencing barrel import would close an import
 // cycle (same rule as clickable/Button.tsx). ../config never reaches back into components.
 import { useTheme } from '../config';
+// Aliased: the component destructures a `backdropStyle` PROP, so the backdrop DERIVATION takes the
+// scrimStyle name (themeUtils.backdropStyle derives the scrim tint from the `backdrop` primitive).
+import { backdropStyle as scrimStyle, surfaceStyle } from '../config';
 import { cycleTabFocus } from './focus';
 import { lockBodyScroll, pushOverlayLayer, removeOverlayLayer, topOverlayLayer, unlockBodyScroll } from './stack';
 import type { OverlayLayerEntry } from './stack';
@@ -13,7 +16,8 @@ import type { OverlayCloseReason } from './types';
 // from that reference: stacked layers with Esc/backdrop acting on the TOP layer only, focus trap +
 // focus restore, ref-counted scroll lock, portal to document.body. Styling contract is this
 // package's unstyled one (see components/clickable/Button.tsx): no emotion, no CSS, no class
-// strings — visuals arrive via className/style plus the `modal`/`modalBackdrop` theme keys, and
+// strings — visuals arrive via className/style plus theme PRIMITIVE derivations (surfaceStyle for
+// the panel, backdropStyle for the scrim — no modal/modalBackdrop keys, R1), and
 // `state` is published as data-state ("open" | "closed") so consumers can target it unstyled.
 export type ModalProps = {
     // Controlled visibility. The component never owns this — onClose notifies, the parent flips.
@@ -28,10 +32,10 @@ export type ModalProps = {
     dismissable?: boolean;
     // Default true: on close, focus returns to whatever was focused when the modal opened.
     returnFocus?: boolean;
-    // Panel styling channels (consumer wins over the theme's `modal` key).
+    // Panel styling channels (consumer wins over the derived panel surface).
     className?: string;
     style?: React.CSSProperties;
-    // Backdrop styling channels (consumer wins over the theme's `modalBackdrop` key).
+    // Backdrop styling channels (consumer wins over the derived scrim).
     backdropClassName?: string;
     backdropStyle?: React.CSSProperties;
 };
@@ -150,11 +154,9 @@ export const Modal = React.memo((props: ModalProps) => {
     };
 
     const theme = useTheme();
-    // Theme under consumer style — consumer wins (Button.tsx merge rule).
-    const themedModal = theme.modal;
-    const themedBackdrop = theme.modalBackdrop;
-    const panelStyle = themedModal ? { ...themedModal, ...style } : style;
-    const backdropStyleMerged = themedBackdrop ? { ...themedBackdrop, ...backdropStyle } : backdropStyle;
+    // Theme derivations under consumer style — consumer wins (Button.tsx merge rule).
+    const panelStyle = { ...surfaceStyle(theme), ...style };
+    const backdropStyleMerged = { ...scrimStyle(theme), ...backdropStyle };
 
     const titleId = useId();
 

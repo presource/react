@@ -72,9 +72,8 @@ export const Switch = asStory({
     }
 });
 
-// Themed variant: the 'light' sample now carries the `switch` key (accentColor '#2563eb'), so the
-// story picks it by key — the dual resolution maps it — pinning that the theme key lands under the
-// consumer's className.
+// Themed variant: the 'light' sample's accentColor primitive lands through accentStyle's derivation,
+// under the consumer's className.
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {

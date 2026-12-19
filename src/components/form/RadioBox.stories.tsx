@@ -21,7 +21,7 @@ const meta: Meta = {
 
         return (
             // Theme provides the selected sample json down the local context (../config/theme):
-            // RadioBox merges its `radio` key underneath the consumer's own style prop.
+            // RadioBox merges its primitive derivation underneath the consumer's own style prop.
             <Theme theme={selected ?? {}}>
                 <RadioBoxUnit label="Alpha" name="greek" value="alpha" defaultChecked />
             </Theme>
@@ -67,8 +67,8 @@ export const RadioBox = asStory({
 });
 
 // Light-theme variant: per-story args pick the 'light' sample by key (the same resolution path the
-// control takes), and the play pins what the themed render must show — the theme's `radio` key
-// (accentColor) lands on the input.
+// control takes), and the play pins what the themed render must show — the accentColor primitive
+// lands on the input via accentStyle's derivation.
 export const LightTheme = asStory({
     args: { theme: 'light' },
     play: async () => {

@@ -1,12 +1,14 @@
 import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle
 // (src/index.ts -> components -> form -> Checkbox.tsx -> src/index.ts). Same rule as Input.tsx.
-import { useTheme } from '../config';
+// accentStyle derives the tint from the theme primitives (accentColor ?? colors.primary) — no
+// `checkbox` key (R1).
+import { accentStyle, useTheme } from '../config';
 
 // Checkbox: the family contract of Input.tsx (consumer owns every visual, no emotion, no
-// CSS, no class names of its own). The theme channel is the `checkbox` key of the nearest <Theme>
-// ancestor (../config/theme), merged under the consumer's `style` prop — consumer wins; with no
-// Theme ancestor the read yields undefined and no style attr lands. Owned state is published the
+// CSS, no class names of its own). The accent derives from the theme primitives via accentStyle,
+// merged under the consumer's `style` prop — consumer wins; with no tokens the derivation yields
+// undefined-valued keys and no style attr lands. Owned state is published the
 // Ariakit way as data-* attributes: data-checked ("true"|"false"), data-indeterminate and
 // data-disabled (boolean attributes, present only when true). A given `label` wraps the input
 // (implicit association => accessible name); without one the bare input renders.
@@ -31,10 +33,9 @@ export type CheckboxProps = Omit<React.ComponentPropsWithoutRef<'input'>, 'onCha
 export const Checkbox = React.memo((props: CheckboxProps) => {
     const { label, style, className, indeterminate, onChange, ...rest } = props;
 
-    // Theme grab per the family contract: a <Theme theme={{ checkbox: {...} }}> ancestor styles
+    // Theme grab per the family contract: a <Theme theme={{ accentColor: ... }}> ancestor tints
     // every checkbox beneath it; the consumer's own style prop wins the merge.
-    const themedStyle = useTheme().checkbox;
-    const mergedStyle = themedStyle ? { ...themedStyle, ...style } : style;
+    const mergedStyle = { ...accentStyle(useTheme()), ...style };
 
     // Controlled when `checked` is defined, uncontrolled otherwise — the standard React split.
     // Uncontrolled state lives here (seeded from `defaultChecked`) so data-checked keeps

@@ -7,7 +7,7 @@ import { Tabs } from './Tabs';
 
 // Controlled tab set: 'second' is disabled so the plays can pin keyboard skipping and the
 // click guard. The probe div records the live `value` prop; the consumer's own style prop
-// (outline solid) is what ThemedTabs asserts beats the theme's `tabs` key.
+// (outline solid) is what ThemedTabs asserts beats the derived strip style.
 const TabsStory = ({ theme }: { theme?: any }) => {
     const value = useStateHook('first');
 
@@ -94,7 +94,7 @@ export const Keyboard = asTestStory(async () => {
     await expect(panel.getAttribute('aria-labelledby')).toBe('presource-tab-first');
 
     // R1 layout: the panel is a SIBLING below the tablist (never a flex child of the strip),
-    // so `theme.tabs { display: flex }` cannot pull it into the tab row — the pre-T2 bug.
+    // so a derived `display: flex` on the root can never pull it into the tab row — the pre-T2 bug.
     const list = screen.getByRole('tablist');
     await expect(panel.parentElement).toBe(list.parentElement);
     const siblings = Array.from(list.parentElement!.children);
@@ -107,32 +107,33 @@ export const Bare = asStory({
     args: { theme: 'none' },
     play: async () => {
         const list = screen.getByRole('tablist');
-        // Horizontal strip from TAB_STRIP_DEFAULT (theme.tabs absent).
+        // Horizontal strip from TAB_STRIP_DEFAULT (no tokens => no derived borderBottom).
         await expect(list.style.display).toBe('flex');
 
         // Button reset from TAB_BUTTON_DEFAULT: no browser-default chrome, pointer cursor.
-        // happy-dom's cssstyle normalizes the `none` shorthands to 'none none' — assert the
-        // normalized values exactly.
+        // happy-dom's cssstyle normalizes the `none` shorthand to 'none none' — assert the
+        // normalized values exactly. No border:'none' string remains (R5): with no border tokens
+        // the tab carries no border declarations at all.
         const first = screen.getByRole('tab', { name: 'First' });
         await expect(first.style.cursor).toBe('pointer');
         await expect(first.style.background).toBe('none none');
-        await expect(first.style.border).toBe('none none');
+        await expect(first.style.borderWidth).toBe('');
 
         // Panel enter animation references the shipped @keyframes name (presource.css).
         const panel = screen.getByRole('tabpanel');
         await expect(panel.getAttribute('style')).toContain('presource-panel-enter');
 
         // Selected-tab accent is a component INLINE default (var() token chain), not a sheet
-        // rule — happy-dom keeps the var() string verbatim; theme.tabActive still overrides.
+        // rule — happy-dom keeps the var() string verbatim; an accentColor token still overrides.
         await expect(first.style.color).toBe('var(--presource-accent, #2563eb)');
     }
 });
 
-// ThemedTabs — theme merge, consumer wins: the consumer's style prop (outline solid) beats the
-// theme's `tabs` key on the tablist, `tabActive` overrides `tab` on the active button, and the
-// inactive button keeps plain `tab`.
+// ThemedTabs — primitive derivation, consumer wins: the consumer's style prop (outline solid)
+// beats the derived strip on the tablist, the accentColor token drives the active tab, and the
+// inactive button takes the base color token.
 export const ThemedTabs = asStory({
-    args: { theme: { tabs: { outline: 'dashed' }, tab: { color: 'gray' }, tabActive: { color: 'blue' } } },
+    args: { theme: { color: 'gray', accentColor: 'blue' } },
     play: async () => {
         const list = screen.getByRole('tablist');
         await expect(list.style.outline).toBe('solid');

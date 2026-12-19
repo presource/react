@@ -97,8 +97,8 @@ attributes so consumers can target it without knowing the styling.
 **Carve-out (Navigation):** `Tabs` and `Accordion` own STRUCTURAL layout defaults (tab strip
 arrangement, button reset, stacked accordion, open/close + panel-enter animation via motion tokens)
 so they look correct with zero theme — see [Navigation](#navigation) and
-[Motion & tokens](#motion--tokens). Merge order everywhere: component default < theme family key <
-consumer `style` prop (consumer still wins).
+[Motion & tokens](#motion--tokens). Merge order everywhere: component structural default <
+token-derived style < consumer `style` prop (consumer still wins).
 
 ### Button
 A raw `<button>` whose content is `label` (children still render when no label is given).
@@ -155,8 +155,10 @@ Themed, unstyled component families built by the design-system build. Same no-CS
 [Base Components](#base-components) section (minus the Navigation structural/motion carve-out),
 plus three styling channels:
 
-1. **`<Theme>` keys** — each component reads one scoped `React.CSSProperties` key from the nearest
-   `<Theme>` ancestor via `useTheme()` and merges it under its own `style` prop (consumer wins).
+1. **Primitive theme tokens** — the nearest `<Theme>` ancestor carries base PRIMITIVES (background,
+   color, borderColor, borderSize, borderRadius, padding, fontSize … — NO per-component keys);
+   each component derives its visuals from them through `themeUtils.ts` and merges the derivation
+   under its own `style` prop (consumer wins).
 2. **`data-*` attributes** — every piece of component-owned state is published as `data-*` so
    consumers can style it with plain attribute selectors.
 3. **Motion tokens** — the typed `motion`/`colors` theme families publish CSS custom properties on
@@ -169,43 +171,77 @@ family barrels; `form/index.ts` wires the whole form family).
 ### Theme / useTheme
 
 `src/components/config/theme.tsx` — a `localContextStore`-backed config (same pattern as the Context
-section) read by every themed component.
+section) read by every themed component; `src/components/config/themeUtils.ts` — the derivation layer
+that turns the primitives into per-component styles.
 
 ```tsx
 import { Theme, useTheme, themeStore } from '@presource/react';
 
-<Theme theme={{ button: { padding: 8 }, suggestList: { border: '1px solid' } }}>
+<Theme theme={{ background: '#ffffff', color: '#111827', padding: 1, fontSize: 1 }}>
     <App />
 </Theme>;
 
 const theme = useTheme();        // live config of the nearest <Theme> ancestor (zero-arg read)
-themeStore().button = { ... };   // imperative write — re-renders subscribers
+themeStore().padding = 1.5;      // imperative write — re-renders subscribers
 ```
 
-**Key concepts:**
-- `<Theme theme={json}>` merges its `theme` over the store defaults (`{ button: {}, input: {}, dropdown: {}, radio: {} }`); nesting `<Theme>` REPLACES the outer config (localContextStore semantics — providers merge over defaults, not over the parent context).
-- `ThemeConfig` types every family key (table below) and keeps an open `[key: string]: any` index signature, so consumer-specific themejson keys pass through untouched.
-- `useTheme()` returns the live config; `themeStore()` is the underlying store accessor.
+**The primitive contract (R1–R5):**
 
-**ThemeConfig keys** (all optional `React.CSSProperties`, except the two typed families):
+- **R1 — primitives only.** `ThemeConfig` carries base tokens; there is NO `button`/`input`/
+  `dropdown`/… key. Every component computes its visuals from the tokens (slight per-component
+  radius/padding/fontSize variation is COMPUTED, never a separate theme key). An open
+  `[key: string]: any` index signature keeps consumer pass-through keys working.
+- **R3 — plain numbers.** Sizes are numbers (`padding: 1`, not `'16px'`); colors are color strings.
+- **R4 — rem.** Numeric tokens are rem: `padding: 1` renders as `'1rem'`. All derivation math
+  happens in rem space BEFORE `themeUtils.rem()` converts at render time (React renders bare
+  numbers as px, so every token-derived number passes through `rem()`).
+- **R5 — no `border` shorthand in the contract.** Borders compose at render time from
+  `borderColor` + `borderSize` (`${rem(borderSize)} solid ${borderColor}`); one-sided edges
+  (borderTop/Right/Bottom/Left) compose the same way. Component-owned resets never carry a
+  `border: 'none'` string — edges arrive only through the composition.
 
-| Family | Keys |
+**ThemeConfig keys:**
+
+| Group | Keys |
 |---|---|
-| base | `button`, `input`, `dropdown`, `radio` |
-| form | `checkbox`, `checkboxGroup`, `switch`, `textarea`, `field` |
-| suggest | `suggest` (input), `suggestList`, `suggestOption` |
-| mention | `mention` (editor), `mentionList` (popup) |
-| overlay | `modal`, `modalBackdrop`, `popover`, `tooltip`, `drawer`, `drawerBackdrop` |
-| feedback | `toast`, `alert`, `badge`, `spinner`, `progress` |
-| navigation | `tabs`, `tab`, `tabActive`, `tabsPanel`, `accordion`, `accordionItem` |
-| motion | `motion: ThemeMotion` — `{ fast?, normal?, slow?, ease?, easeEmphasized? }` |
-| colors | `colors: ThemeColors` — `{ primary? }` retints `--presource-accent` |
+| colors (strings) | `background`, `color`, `borderColor`, `backdrop` (scrim tint), `accentColor` |
+| sizes (plain numbers, rem — R3/R4) | `borderSize`, `borderRadius`, `padding`, `fontSize`, `shadow` (elevation) |
+| motion | `motion: ThemeMotion` — `{ fast?, normal?, slow?, ease?, easeEmphasized? }` (ms family, NOT rem) |
+| colors family | `colors: ThemeColors` — `{ primary? }` retints `--presource-accent` |
+| open | `[key: string]: any` — consumer themejson pass-through |
+
+`accentColor`/`shadow`/`backdrop` are the minimal extras: accent tints the choice controls and the
+active tab (falls back to `colors.primary`); `shadow` is an elevation number from which elevated
+surfaces compose their box-shadow (`${rem(sh)} ${rem(sh)} 0 ${borderColor ?? color}`); `backdrop`
+is the overlay scrim tint, which no opaque primitive can derive losslessly.
+
+**Derivations (`themeUtils.ts`)** — `rem(n)` is the single conversion point; each builder returns
+undefined-valued keys for absent tokens (React omits them => the unstyled contract holds):
+
+| Component(s) | Builder / derivation |
+|---|---|
+| Button, Switch | `buttonStyle` — background/color, composed border, base radius/padding/fontSize (Switch adds `accentStyle`) |
+| Input, Dropdown, Textarea, suggest input, mention editor | `controlStyle` — colors + border, radius = `max(0, borderRadius - borderSize)`, padding/2, base fontSize |
+| RadioBox, Checkbox | `accentStyle` — `accentColor ?? colors.primary` |
+| CheckboxGroup | `groupStyle` — flex strip, gap = padding/2 |
+| FormField | `fieldStyle` — stacked column (structural), gap = padding/4 |
+| suggestList, mentionList | `listStyle` — background + border + radius + padding/2 + composed shadow |
+| suggestOption | `optionStyle` — padding/2 + base fontSize |
+| Modal, Popover, Alert, Toast | `surfaceStyle` — colors + border + radius + FULL padding + fontSize + composed shadow |
+| Modal/Drawer backdrop | `backdropStyle` — the `backdrop` primitive verbatim |
+| Tooltip | `tooltipStyle` — colors + radius + padding/2 + fontSize − 0.125 (small-font step) + shadow |
+| Drawer | `drawerStyle` — colors + INNER-side composed border (side-aware) + shadow |
+| Badge | `badgeStyle` — colors + radius = padding + padding/4 + fontSize − 0.125 |
+| Spinner | `spinnerStyle` — base fontSize |
+| Progress | `progressStyle` — height = padding/2, radius = borderRadius |
+| Tabs | strip: structural flex + composed borderBottom; button: base padding/color; active: `accentColor ?? var(--presource-accent, #2563eb)` color + accent-colored composed borderBottom; panel: padding/2 + enter animation |
+| Accordion | container: structural stack + gap = padding/4; header: base padding; item: composed border + base radius |
 
 **Sample themes:** `config/theme.samples.ts` exports `SampleThemes` and `overlay/overlay.samples.ts`
 exports `OverlaySampleThemes` — 12 keys each: `none`, `light`, `dark`, `brand`, `highContrast`,
-`pastel`, `minimal`, `retro`, `nature`, `neon`, `corporate`, `cozy`. Both maps are layered (a
-full-key neutral base deep-merged with per-theme overrides via `objectMerge`), so every sample sets
-real values for every key its family reads. Every themed story registers one of the maps as its
+`pastel`, `minimal`, `retro`, `nature`, `neon`, `corporate`, `cozy`. Both maps are primitive-shaped
+(a flat neutral base deep-merged with per-theme overrides via `objectMerge`); named themes keep
+their color identities. Every themed story registers one of the maps as its
 `theme` control (configureStoryControls) and defaults to the `light` key, so the default render is
 styled instead of vanilla; `none` keeps the empty config, and the stories whose plays pin the
 unstyled contract pass `args: { theme: 'none' }` explicitly. `SampleThemes` additionally carries a
@@ -248,10 +284,11 @@ states. The sheet has three jobs:
    component-owned inline defaults — both hover tints and both reduced-motion overrides — carry
    `!important`. The hover tint is scoped `:not([data-selected])` so it never replaces a themed
    selected fill. The SELECTED-TAB ACCENT is deliberately NOT a sheet rule: it is a component
-   inline default (`color: var(--presource-accent, #2563eb)` on the active tab, merged under
-   `theme.tabActive`) — a stylesheet `!important` there would also stomp inline theme colors
-   (highContrast's inverted active tab). `src/styles/presource.test.ts` pins the `!important`
-   intent (vitest never loads the sheet, so nothing else exercises the cascade).
+   inline default (`color: accentColor ?? var(--presource-accent, #2563eb)` on the active tab —
+   the `accentColor` primitive when given, else the var chain) — a stylesheet `!important` there
+   would also stomp inline derived colors (highContrast's inverted active tab).
+   `src/styles/presource.test.ts` pins the `!important` intent (vitest never loads the sheet, so
+   nothing else exercises the cascade).
 
 **JS/TS route (R5):** `<Theme theme={{ motion: { fast: 80, normal: '250ms', ease: 'ease-out' } }}> `
 publishes the SAME custom properties on the Theme wrapper div (numbers serialize to `ms`), so a
@@ -261,7 +298,8 @@ consumers: override the same custom properties in their own stylesheet.
 
 ### Form
 
-`src/components/form/` — one key per control; `label` renders inside every control that takes one.
+`src/components/form/` — one primitive derivation per control (see the derivation table above);
+`label` renders inside every control that takes one.
 
 ```tsx
 import { Input, Dropdown, RadioBox, Checkbox, CheckboxGroup, Switch, Textarea, FormField } from '@presource/react';
@@ -271,12 +309,12 @@ import { Input, Dropdown, RadioBox, Checkbox, CheckboxGroup, Switch, Textarea, F
 </FormField>;
 ```
 
-- `Input` / `Dropdown` / `RadioBox` — pre-existing trio (`input`/`dropdown`/`radio` keys); Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element.
-- `Checkbox` — `<input type="checkbox">`; `onChange(checked, event)`; `indeterminate` mirrors to `data-indeterminate`. Keys: `checkbox`. Hooks: `data-checked`, `data-disabled`, `data-indeterminate`.
-- `CheckboxGroup` — `options: { label, value, disabled? }[]`, `values`, `onChange(values)`, `orientation?`. Key: `checkboxGroup`. Hooks: `data-checked` per option, `data-orientation` on the root.
-- `Switch` — `<button>`; `checked` + `onChange(checked, event)`. Key: `switch`. Hook: `data-checked`.
-- `Textarea` — `autoGrow` + `maxRows` clamp (line-height derived). Key: `textarea`. Hook: `data-autosize`.
-- `FormField` — wrapper publishing validity. Key: `field`. Hooks: `data-required`, `data-invalid`.
+- `Input` / `Dropdown` / `RadioBox` — pre-existing trio; Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element. Input/Dropdown derive via `controlStyle`; RadioBox via `accentStyle`.
+- `Checkbox` — `<input type="checkbox">`; `onChange(checked, event)`; `indeterminate` mirrors to `data-indeterminate`. Derives via `accentStyle`. Hooks: `data-checked`, `data-disabled`, `data-indeterminate`.
+- `CheckboxGroup` — `options: { label, value, disabled? }[]`, `values`, `onChange(values)`, `orientation?`. Derives via `groupStyle` (structural flex + gap padding/2). Hooks: `data-checked` per option, `data-orientation` on the root.
+- `Switch` — `<button>`; `checked` + `onChange(checked, event)`. Derives via `buttonStyle` + `accentStyle`. Hook: `data-checked`.
+- `Textarea` — `autoGrow` + `maxRows` clamp (line-height derived). Derives via `controlStyle`. Hook: `data-autosize`.
+- `FormField` — wrapper publishing validity. Derives via `fieldStyle` (structural column + gap padding/4). Hooks: `data-required`, `data-invalid`.
 
 ### Autosuggest
 
@@ -290,8 +328,8 @@ headers, `maxVisible` cap with a `+N more` row, `renderOption` / `renderEmpty` /
 <Autosuggest options={[{ value: 'a', label: 'Alpha' }]} value={v} onChange={(value) => setV(value)} />
 ```
 
-Keys: `suggest` (input, merged under the `style` prop), `suggestList` (popup), `suggestOption`
-(rows). Hooks: `data-state="open|closed"`, `data-loading`, `data-error`, `data-empty`, `data-status`,
+Derivations: `controlStyle` (input, merged under the `style` prop), `listStyle` (popup),
+`optionStyle` (rows). Hooks: `data-state="open|closed"`, `data-loading`, `data-error`, `data-empty`, `data-status`,
 `data-truncated` (root/input); per row `data-selected`, `data-active`, `data-disabled`, `data-group`.
 
 ### MentionInput
@@ -303,7 +341,7 @@ text, so `defaultValue` round-trips through `onChange(text, mentions: MentionTok
 customizes chip bodies (statically rendered); `debounceMs` (default 150) applies to function sources;
 `maxVisible` (default 100) truncates the popup.
 
-Keys: `mention` (editor), `mentionList` (popup). Hooks: `data-mention-root`, `data-mention-input`,
+Derivations: `controlStyle` (editor), `listStyle` (popup). Hooks: `data-mention-root`, `data-mention-input`,
 `data-placeholder`, `data-state="open|closed"`, `data-mention-popup`, per row `data-mention-option` +
 `data-index` + `data-active`, `data-mention-note`; chips carry `data-mention` (id) and
 `data-mention-label` (the serialization pair).
@@ -316,12 +354,12 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
 'backdrop' | 'button'` is exported; the helper modules are internal (not in the barrel).
 
 - `Modal` — `open`, `onClose(reason)`, `title?`, `dismissable?`, `returnFocus?` (default true),
-  `backdropClassName/backdropStyle`. Keys: `modal`, `modalBackdrop`. Hooks: wrapper `data-overlay="modal"` + `data-state="open|closed"`, backdrop `data-backdrop`.
+  `backdropClassName/backdropStyle`. Derives via `surfaceStyle` (panel) + `backdropStyle` (scrim). Hooks: wrapper `data-overlay="modal"` + `data-state="open|closed"`, backdrop `data-backdrop`.
 - `Popover` (+ `Menu` alias, `MenuProps`) — `trigger?`, `anchor?: HTMLElement | null`, `placement?`,
-  controlled `open?/onOpenChange?` or uncontrolled `defaultOpen?`. Key: `popover`. Hooks: `data-overlay="popover"`, `data-state`, `data-placement`.
-- `Tooltip` — `content`, `placement?`, `delayMs?`. Key: `tooltip`. Hooks: `data-overlay="tooltip"`, `data-state`, `data-placement`.
-- `Drawer` — `open`, `onClose()`, `side?: 'left' | 'right'` (default right), backdrop props. Keys:
-  `drawer`, `drawerBackdrop`. Hooks: wrapper `data-overlay="drawer"` + `data-side` + `data-state`, backdrop `data-backdrop`.
+  controlled `open?/onOpenChange?` or uncontrolled `defaultOpen?`. Derives via `surfaceStyle`. Hooks: `data-overlay="popover"`, `data-state`, `data-placement`.
+- `Tooltip` — `content`, `placement?`, `delayMs?`. Derives via `tooltipStyle`. Hooks: `data-overlay="tooltip"`, `data-state`, `data-placement`.
+- `Drawer` — `open`, `onClose()`, `side?: 'left' | 'right'` (default right), backdrop props. Derives
+  via `drawerStyle` (inner-side composed border) + `backdropStyle`. Hooks: wrapper `data-overlay="drawer"` + `data-side` + `data-state`, backdrop `data-backdrop`.
 
 ### Feedback
 
@@ -331,14 +369,14 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
 - `ToastProvider` + `useToast()` + `ToastViewport` — one queue per provider: `show(toast) => id`,
   `dismiss(id)`, `list: ToastItem[]`. `ToastInput = { message, tone?, durationMs? (default 4000, 0 =
   sticky), onDismiss? }`; items add `id` + `state: 'open' | 'closed'` (closed items linger 200ms).
-  Render `<ToastViewport />` once under the provider. Key: `toast`. Hooks: `data-toast-viewport`,
+  Render `<ToastViewport />` once under the provider. Derives via `surfaceStyle`. Hooks: `data-toast-viewport`,
   per toast `data-tone`, `data-state`.
 - `Alert` — `tone?`, `role?: 'alert' | 'status'` (polite default), `onDismiss?` renders a dismiss
-  button. Key: `alert`. Hook: `data-tone`.
-- `Badge` — `tone?`, `dot?` (empty marker). Key: `badge`. Hook: `data-tone`.
-- `Spinner` — `label?` (accessible name); emits no ring — the theme/className supplies motion.
-  Key: `spinner`.
-- `Progress` — `value?`/`max?`; omitted `value` means indeterminate. Key: `progress`. Hook:
+  button. Derives via `surfaceStyle`. Hook: `data-tone`.
+- `Badge` — `tone?`, `dot?` (empty marker). Derives via `badgeStyle`. Hook: `data-tone`.
+- `Spinner` — `label?` (accessible name); emits no ring — the derivation/className supplies motion.
+  Derives via `spinnerStyle`.
+- `Progress` — `value?`/`max?`; omitted `value` means indeterminate. Derives via `progressStyle`. Hook:
   `data-indeterminate`.
 
 ### Navigation
@@ -346,20 +384,20 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
 `src/components/navigation/` — ARIA-pattern keyboard support, no focus stealing on traversal. Both
 components own STRUCTURAL layout + motion defaults (the carve-out documented in
 [Motion & tokens](#motion--tokens)): they arrange themselves correctly under ANY theme, including
-`none`; theme keys only skin.
+`none`; token-derived styles only skin.
 
 - `Tabs` — fully controlled: `value`, `onChange(id)`, `tabs: { id, label, disabled? }[]`,
   `renderPanel?(id)` renders a `role="tabpanel"` region as a SIBLING below the tablist root
   (fragment, never a flex child of the strip). ArrowLeft/Right wrap + skip disabled, Home/End.
-  Keys: `tabs` (tablist root, default `display:flex; gap:4`), `tab` / `tabActive` (buttons merge
-  a reset default — `background/border:none`, `cursor:pointer`, `font:inherit` — then `tab`, then
-  `tabActive`), `tabsPanel` (panel padding + `presource-panel-enter` keyframe animation, re-keyed
-  per selection). Hooks: `data-selected` on the active tab; the active tab also carries an inline
-  accent default (`var(--presource-accent, #2563eb)`, under `theme.tabActive`).
+  Derivations: the strip is structural flex + a composed borderBottom (borderColor+borderSize);
+  buttons merge a reset default (`background:none`, `cursor:pointer`, `font:inherit`, `color:inherit`
+  — NO border string) then base padding/color tokens; the active tab takes `accentColor ??
+  var(--presource-accent, #2563eb)` as color AND an accent-colored composed borderBottom; the panel
+  takes padding/2 + the `presource-panel-enter` keyframe animation (re-keyed per selection). Hooks: `data-selected` on the active tab.
 - `Accordion` — `items: { id, header, content }[]`; hybrid controlled/uncontrolled via
   `openIds?` / `defaultOpenIds?` + `onChange(ids)` (FULL next list); `multiple?` (default false: one
-  open at a time). Keys: `accordion` (container, default stacked column), `accordionItem` (per item
-  wrapper). Regions stay MOUNTED for animation: a grid-template-rows `0fr`→`1fr` transition on a
+  open at a time). Derivations: container is structural stack + gap padding/4; header takes the base
+  padding token; item wrappers take a composed border (borderColor+borderSize) + base radius. Regions stay MOUNTED for animation: a grid-template-rows `0fr`→`1fr` transition on a
   wrapper (token-driven duration/easing) collapses/expands them; closed regions carry
   `aria-hidden="true"` so AT agrees with the visual collapse (content inside stays tab-reachable —
   the accepted trade-off of animating without `display:none`). Hooks: `data-open="true|false"` per

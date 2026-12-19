@@ -51,12 +51,12 @@ export const Spinner = asStory({
     }
 });
 
-// Themed variant: the 'light' sample's `spinner` key lands on the node (React turns the numeric
-// fontSize into px on the DOM).
+// Themed variant: the 'light' sample's base fontSize lands through spinnerStyle's derivation
+// (1rem under the light sample).
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {
         const first = screen.getByRole('status', { name: 'Loading data' });
-        await expect(first.style.fontSize).toBe('14px');
+        await expect(first.style.fontSize).toBe('1rem');
     }
 });

@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-// Relative imports — see Modal.tsx for the cycle rule.
+// Relative imports — see Modal.tsx for the cycle rule. The tip skin derives from the theme
+// PRIMITIVES via tooltipStyle (no `tooltip` key, R1).
 import { useStateHook } from '../../hooks';
-import { useTheme } from '../config';
+import { tooltipStyle, useTheme } from '../config';
 import { computeOverlayPosition } from './position';
 import type { OverlayPlacement, ResolvedPosition } from './position';
 
@@ -10,7 +11,8 @@ import type { OverlayPlacement, ResolvedPosition } from './position';
 // repo. Wraps children in a trigger span whose hover AND focus events schedule the surface after
 // delayMs (default 300); leaving blurs hides it immediately. The surface portals to document.body,
 // carries role="tooltip" + data-state, and positions against the wrapper with the same flip math
-// as Popover. `tooltip` theme key + className/style own every visual.
+// as Popover. The tip skin derives from the theme primitives via tooltipStyle; className/style own
+// the rest of every visual.
 export type TooltipProps = {
     // The tooltip's content (rendered verbatim inside the role="tooltip" node).
     content: React.ReactNode;
@@ -83,8 +85,7 @@ export const Tooltip = React.memo((props: TooltipProps) => {
     }, [visible, placement]);
 
     const theme = useTheme();
-    const themed = theme.tooltip;
-    const mergedStyle = themed ? { ...themed, ...style } : style;
+    const mergedStyle = { ...tooltipStyle(theme), ...style };
     // Computed position under theme/consumer style (same precedence rule as Popover.tsx).
     const positionStyle: React.CSSProperties | undefined = position
         ? { position: 'fixed', top: position.top, left: position.left }

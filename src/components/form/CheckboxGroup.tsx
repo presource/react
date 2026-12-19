@@ -1,6 +1,8 @@
 import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
-import { useTheme } from '../config';
+// groupStyle derives the group's layout intent from the theme primitives (flex strip, gap = base
+// padding / 2) — no `checkboxGroup` key (R1).
+import { groupStyle, useTheme } from '../config';
 import { Checkbox } from './Checkbox';
 
 // CheckboxGroup: renders one Checkbox per option and keeps the checked set in the
@@ -10,10 +12,10 @@ import { Checkbox } from './Checkbox';
 // removal; additions land at the end).
 //
 // The container publishes its layout intent as data-orientation (Ariakit convention), the theme
-// channel is the `checkboxGroup` key of the nearest <Theme> ancestor merged under the consumer's
-// style (consumer wins; open JSON key — ThemeConfig accepts it), and className/style pass through
-// to the container div. Per-option visuals stay the consumers': each Checkbox receives the
-// consumer's className/style channels untouched, and the group adds no styling of its own.
+// channel derives from the base primitives via groupStyle merged under the consumer's style
+// (consumer wins), and className/style pass through to the container div. Per-option visuals stay
+// the consumers': each Checkbox receives the consumer's className/style channels untouched, and the
+// group adds no styling of its own.
 export type CheckboxGroupOption = {
     label: string;
     value: string | number;
@@ -34,8 +36,7 @@ export type CheckboxGroupProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'on
 export const CheckboxGroup = React.memo((props: CheckboxGroupProps) => {
     const { className, style, options, values, onChange, orientation, children, ...rest } = props;
 
-    const themedStyle = useTheme().checkboxGroup;
-    const mergedStyle = themedStyle ? { ...themedStyle, ...style } : style;
+    const mergedStyle = { ...groupStyle(useTheme()), ...style };
 
     // Toggle one value against the consumer's array: present => filtered out, absent => appended.
     // The full next array is what onChange publishes — the consumer never patches one slot.

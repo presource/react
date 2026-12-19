@@ -266,16 +266,17 @@ export const Truncation = asStory({
     }
 });
 
-// Storybook — Theme merge: `mention` styles the editor, `mentionList` styles the popup.
+// Storybook — primitive derivation: the base borderColor/borderSize compose the editor's border
+// (R5), the base background themes the popup (listStyle).
 export const ThemeMerge = asStory({
     args: {
         // Individual properties (not shorthand) so the CSSOM round-trip is exact.
-        theme: { mention: { borderColor: 'rgb(255, 0, 0)', borderWidth: 2 }, mentionList: { background: 'rgb(0, 0, 128)' } }
+        theme: { borderColor: 'rgb(255, 0, 0)', borderSize: 0.125, background: 'rgb(0, 0, 128)' }
     },
     play: async () => {
         const editor = editorOf();
         await expect(editor.style.borderColor).toBe('rgb(255, 0, 0)');
-        await expect(editor.style.borderWidth).toBe('2px');
+        await expect(editor.style.borderWidth).toBe('0.125rem');
         await type(editor, '@');
         const popup = popupOf();
         await expect(popup.style.background).toBe('rgb(0, 0, 128)');

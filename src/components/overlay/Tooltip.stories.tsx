@@ -83,7 +83,8 @@ export const Tooltip = asTestStory(async () => {
     await expect(tooltipNode().getAttribute('data-state')).toBe('closed');
 });
 
-// Theme merge: the light sample's `tooltip` key lands; the consumer's style prop wins conflicts.
+// Primitive derivation: the light sample's base tokens land through tooltipStyle; the consumer's
+// style prop wins conflicts.
 export const ThemeMerge = asStory({
     args: { theme: 'light' },
     component: React.memo(({ theme }: { theme?: any }) => {
@@ -103,10 +104,11 @@ export const ThemeMerge = asStory({
         await expect(tooltipNode().hidden).toBe(false);
 
         const tip = tooltipNode();
-        // Theme-only keys land; the consumer's fontSize 20 wins over the theme's 12.
-        await expect(tip.style.background).toBe('#111827');
-        await expect(tip.style.color).toBe('#f9fafb');
-        await expect(tip.style.padding).toBe('4px 8px');
+        // Derived keys land (the tooltip's fontSize is the small-font step under the base 1rem);
+        // the consumer's fontSize 20 wins over the derivation.
+        await expect(tip.style.background).toBe('#ffffff');
+        await expect(tip.style.color).toBe('#111827');
+        await expect(tip.style.padding).toBe('0.5rem');
         await expect(tip.style.fontSize).toBe('20px');
         await expect(tip.textContent).toBe('Themed tooltip');
     }

@@ -92,7 +92,8 @@ export const DrawerLeft = asStory({
     }
 });
 
-// Theme merge: the light sample's `drawer`/`drawerBackdrop` keys land; the consumer's style prop
+// Primitive derivation: the light sample's base tokens land through drawerStyle (inner-side border
+// composed from borderColor + borderSize, R5) and backdropStyle; the consumer's style prop
 // wins the conflicting key (background).
 export const ThemeMerge = asStory({
     args: { theme: 'light' },
@@ -115,8 +116,8 @@ export const ThemeMerge = asStory({
         const panel = drawerPanel();
         const backdrop = document.querySelector('[data-backdrop="drawer"]') as HTMLElement;
 
-        // Theme-only keys land; the consumer's background wins over the theme's '#ffffff'.
-        await expect(panel.style.borderRight).toBe('1px solid #d1d5db');
+        // Derived keys land; the consumer's background wins over the derived '#ffffff'.
+        await expect(panel.style.borderRight).toBe('0.0625rem solid #d1d5db');
         await expect(panel.style.background).toBe('#eeeeee');
         await expect(backdrop.style.background).toBe('rgba(17, 24, 39, 0.4)');
     }

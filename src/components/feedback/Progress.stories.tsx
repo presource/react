@@ -60,13 +60,13 @@ export const Progress = asStory({
     }
 });
 
-// Themed variant: the 'light' sample's `progress` key lands on the bar (React turns the numeric
-// height/borderRadius into px on the DOM).
+// Themed variant: the 'light' sample's primitives land through progressStyle's derivation — the
+// height is half the base padding, the radius the base borderRadius (both rem).
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {
         const files = screen.getByRole('progressbar', { name: 'Files' });
-        await expect(files.style.height).toBe('8px');
-        await expect(files.style.borderRadius).toBe('999px');
+        await expect(files.style.height).toBe('0.5rem');
+        await expect(files.style.borderRadius).toBe('0.5rem');
     }
 });

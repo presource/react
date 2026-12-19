@@ -2,8 +2,9 @@ import React, { createContext, useContext, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useStateHook } from '../../hooks';
 // Sibling barrel, same channel as clickable/Button.tsx: theme.tsx reaches ../../context, which
-// never reaches back into components — no import cycle.
-import { useTheme } from '../config';
+// never reaches back into components — no import cycle. The toast skin derives from the theme
+// PRIMITIVES via surfaceStyle (no `toast` key, R1).
+import { surfaceStyle, useTheme } from '../config';
 
 // Toast tone union — shared vocabulary with Alert/Badge (same five values), declared here under a
 // distinct export name so feedback/index.ts's `export *` never collides with Alert's AlertTone.
@@ -127,18 +128,19 @@ export const useToast = (): ToastApi => {
 };
 
 // Renders the queue through a portal to document.body, so toasts escape any overflow/stacking
-// context of their mount point. The `toast` theme key lands on every toast node; data-tone and
+// context of their mount point. The toast skin derives from the theme PRIMITIVES via surfaceStyle
+// (no `toast` key, R1); data-tone and
 // data-state are the styling hooks consumers key off. Renders null-ish (an empty container) when
 // the queue is empty.
 export const ToastViewport = React.memo(() => {
     const { list } = useToast();
-    const theme = useTheme().toast;
+    const theme = surfaceStyle(useTheme());
 
     return createPortal(
         <div data-toast-viewport>
-            {/* The `toast` key applies verbatim to every toast node (toasts own no consumer style
+            {/* The derived surface applies verbatim to every toast node (toasts own no consumer style
                 prop of their own — per-tone visuals are the theme's or the consumer's data-tone
-                channel); undefined with no Theme ancestor keeps the style attribute off the node. */}
+                channel); undefined-valued keys with no tokens keep the style attribute off the node. */}
             {list.map((item) => (
                 <div key={item.id} data-tone={item.tone} data-state={item.state} style={theme}>
                     {item.message}

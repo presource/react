@@ -1,9 +1,10 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 // Relative imports — see Modal.tsx for the cycle rule. useStateHook is this package's own local
-// state hook (hooks/local/state.ts), used here for the uncontrolled open spell.
+// state hook (hooks/local/state.ts), used here for the uncontrolled open spell. The surface skin
+// derives from the theme PRIMITIVES via surfaceStyle (no `popover` key, R1).
 import { useStateHook } from '../../hooks';
-import { useTheme } from '../config';
+import { surfaceStyle, useTheme } from '../config';
 import { computeOverlayPosition } from './position';
 import type { OverlayPlacement, ResolvedPosition } from './position';
 import { pushOverlayLayer, removeOverlayLayer } from './stack';
@@ -13,8 +14,9 @@ import { pushOverlayLayer, removeOverlayLayer } from './stack';
 // uncontrolled via defaultOpen + the trigger), anchor?: HTMLElement | null positioning with a
 // top|bottom|left|right placement that FLIPS when the preferred side does not fit, click-outside +
 // Escape close, portal to document.body, data-state. With no anchor the surface renders INLINE
-// (no portal, no positioning math) — the fallback the contract pins. The `popover` theme key and
-// className/style own every visual; data-placement exposes the resolved side for consumers.
+// (no portal, no positioning math) — the fallback the contract pins. The surface skin derives from
+// the theme primitives via surfaceStyle; className/style own the rest of every visual;
+// data-placement exposes the resolved side for consumers.
 export type PopoverProps = {
     // Surface content.
     children?: React.ReactNode;
@@ -114,8 +116,7 @@ export const Popover = React.memo((props: PopoverProps) => {
     }, [open, anchor]);
 
     const theme = useTheme();
-    const themed = theme.popover;
-    const mergedStyle = themed ? { ...themed, ...style } : style;
+    const mergedStyle = { ...surfaceStyle(theme), ...style };
 
     // Computed position rides UNDER theme/consumer style: an unstyled popover gets fixed+top+left,
     // and a themed one can override any of those keys deliberately.

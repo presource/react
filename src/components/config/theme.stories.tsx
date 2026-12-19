@@ -18,7 +18,9 @@ const meta: Meta = {
     title: 'Presource/React/Components/Theme',
     component: React.memo(() => (
         <>
-            <ThemeUnit theme={{ button: { color: 'red' }, custom: 'value' }}>
+            {/* Primitive tokens only (R1): `color` is the base text token every button derives with;
+                `custom` is an open index-signature pass-through key. */}
+            <ThemeUnit theme={{ color: 'red', custom: 'value' }}>
                 <Button label="Styled" />
                 <Button label="Override" style={{ color: 'green' }} />
                 <ThemeProbe />
@@ -36,7 +38,8 @@ export const Theme = asTestStory(async () => {
     // Every storybook/test expect is declared async; an unawaited assertion can settle after
     // play() returns (same rule as Button.stories.tsx).
 
-    // The themed button picks up the theme's `button` styles with zero prop passing.
+    // The themed button picks up the derived styles with zero prop passing: the base `color` token
+    // lands as the button's text color.
     const styled = await $dom.button('Styled').element();
     await expect(styled.style.color).toBe('red');
 

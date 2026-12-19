@@ -1,5 +1,9 @@
 import React from 'react';
-import { useTheme } from '../config';
+// Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
+// The tab skins derive from the theme PRIMITIVES (rem numbers, borders composed from
+// borderColor+borderSize — no tabs/tab/tabActive/tabsPanel keys, R1); the accent for the active tab
+// is accentColor ?? the --presource-accent var chain (colors family).
+import { borderSideStyle, rem, useTheme } from '../config';
 
 // One tab: id keys selection and the tab/panel wiring, label is the button content (and its
 // accessible name), disabled opts the tab out of clicks and keyboard traversal.
@@ -13,8 +17,9 @@ export type TabItem = {
 // form-event onChange, and the intersection would poison the parameter type at call sites.
 export type TabsProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'onChange'> & {
     // Restated styling channels (identical declarations to the base type): className/style on the
-    // tablist root merge under the `tabs` theme key — consumer wins. Per-tab buttons merge `tab`
-    // then `tabActive` (active last, so tabActive overrides tab); they own no consumer style prop.
+    // tablist root merge under the derived strip skin (structural default < token-derived <
+    // consumer style) — consumer wins. Per-tab buttons derive their own skin (reset default <
+    // token-derived < active accent); they own no consumer style prop.
     className?: string;
     style?: React.CSSProperties;
     // Controlled contract: the parent owns `value` and hears every selection through onChange.
@@ -53,24 +58,26 @@ const findLastSelectable = (tabs: TabItem[]): number => {
 const TAB_TRANSITION =
     'background var(--presource-motion-fast, 120ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1)), color var(--presource-motion-fast, 120ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))';
 
-// Component-owned STRUCTURAL defaults (R1) — merged FIRST, so theme tabs/tab/tabsPanel keys
-// override them and the consumer `style` prop wins over everything (merge order everywhere:
-// default < theme < consumer). With zero theme these values are what make a <Tabs> look like
-// tabs: horizontal strip + reset buttons + a padded panel with an enter animation. The
+// Component-owned STRUCTURAL defaults (R1) — merged FIRST, so the token-derived styles override
+// them and the consumer `style` prop wins over everything (merge order everywhere:
+// default < derived < consumer). With zero theme these values are what make a <Tabs> look like
+// tabs: horizontal strip + reset buttons + a padded panel with an enter animation. Numeric values
+// are rem numbers (0.25 = 4px) so the structural defaults share the theme's rem contract (R4). The
 // animation NAME references the @keyframes in src/styles/presource.css; without that opt-in
-// import the animation-name simply resolves to nothing (no error, no animation).
-const TAB_STRIP_DEFAULT: React.CSSProperties = { display: 'flex', gap: 4 };
+// import the animation-name simply resolves to nothing (no error, no animation). Structural gap
+// goes through rem() so it renders as '0.25rem' (= 4px) — a BARE number would render as px.
+const TAB_STRIP_DEFAULT: React.CSSProperties = { display: 'flex', gap: rem(0.25) };
+// The reset keeps the visual-neutral keys (background/cursor/font/color) but NO border:'none'
+// string (R5): edges arrive only through the token-derived borderBottom on the strip and the
+// active tab's composed borderBottom.
 const TAB_BUTTON_DEFAULT: React.CSSProperties = {
     background: 'none',
-    border: 'none',
     cursor: 'pointer',
     font: 'inherit',
     color: 'inherit',
-    padding: '8px 12px',
     transition: TAB_TRANSITION
 };
 const PANEL_DEFAULT: React.CSSProperties = {
-    padding: '12px 4px',
     animation:
         'presource-panel-enter var(--presource-motion-normal, 200ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))'
 };
@@ -99,27 +106,39 @@ export const Tabs = React.memo((props: TabsProps) => {
         if (target >= 0 && tabs[target].id !== value) onChange(tabs[target].id);
     };
 
-    // default < theme.tabs < consumer style (the ThemedTabs play pins consumer-wins on the root).
-    const mergedListStyle = { ...TAB_STRIP_DEFAULT, ...theme.tabs, ...style };
+    // default < derived (borderBottom from borderColor+borderSize, R5) < consumer style (the
+    // ThemedTabs play pins consumer-wins on the root).
+    const mergedListStyle = { ...TAB_STRIP_DEFAULT, ...borderSideStyle(theme, 'Bottom'), ...style };
+
+    // The accent for the active tab: accentColor when given, else the --presource-accent var chain
+    // (provider var > :root > fallback) — happy-dom keeps the var() string verbatim, a real browser
+    // resolves it. Both the active color and the active underline compose from this one value.
+    const accent = theme.accentColor ?? 'var(--presource-accent, #2563eb)';
 
     return (
         // Fragment, NOT a nested wrapper: the tabpanel is a SIBLING of the tablist root so a
-        // theme `tabs { display: flex }` can never pull the panel into the strip (the pre-T2
+        // derived `display: flex` can never pull the panel into the strip (the pre-T2
         // one-row layout bug). Both land in the consumer's DOM slot via {...rest} above.
         <>
             <div {...rest} role="tablist" style={mergedListStyle}>
                 {tabs.map((tab, index) => {
                     const active = tab.id === value;
 
-                    // default < theme.tab < active accent default < theme.tabActive (last wins).
-                    // The accent is an INLINE default (var() chain: provider var > :root >
-                    // fallback) — a sheet rule with !important here would also stomp inline
-                    // THEME colors like highContrast's inverted active tab.
-                    const tabStyle = {
+                    // default < derived < active accent (active last). Padding is the base padding
+                    // token; inactive color is the base color token; the active tab's color AND
+                    // composed borderBottom (accent-colored, borderSize width — R5) win when active.
+                    const tabStyle: React.CSSProperties = {
                         ...TAB_BUTTON_DEFAULT,
-                        ...(theme.tab ?? {}),
-                        ...(active ? { color: 'var(--presource-accent, #2563eb)' } : {}),
-                        ...(active ? theme.tabActive ?? {} : {})
+                        ...(theme.padding !== undefined && { padding: rem(theme.padding) }),
+                        ...(theme.color !== undefined && { color: theme.color }),
+                        ...(active
+                            ? {
+                                color: accent,
+                                ...(theme.borderSize !== undefined && {
+                                    borderBottom: `${rem(theme.borderSize)} solid ${accent}`
+                                })
+                            }
+                            : {})
                     };
 
                     return (
@@ -152,12 +171,16 @@ export const Tabs = React.memo((props: TabsProps) => {
             {renderPanel && (
                 // key={value} REMOUNTS the panel on every tab change, replaying the enter
                 // keyframe per selection — the cheap re-trigger the design direction asked for.
+                // Padding derives from the base padding token (half of it, like the popup surfaces).
                 <div
                     key={value}
                     id={`presource-panel-${value}`}
                     role="tabpanel"
                     aria-labelledby={`presource-tab-${value}`}
-                    style={{ ...PANEL_DEFAULT, ...theme.tabsPanel }}
+                    style={{
+                        ...PANEL_DEFAULT,
+                        ...(theme.padding !== undefined && { padding: rem(theme.padding / 2) })
+                    }}
                 >
                     {renderPanel(value)}
                 </div>

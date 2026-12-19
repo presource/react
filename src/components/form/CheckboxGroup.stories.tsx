@@ -58,7 +58,10 @@ export const CheckboxGroup = asStory({
         const container = document.querySelector('[data-orientation]') as HTMLDivElement;
         await expect(container.getAttribute('data-orientation')).toBe('horizontal');
         await expect(container.className).toBe('consumer-group');
-        await expect(container.getAttribute('style')).toBe(null);
+        // Structural layout is component-owned (Tabs precedent): the flex strip lands even under
+        // 'none'; the gap is token-derived (padding / 2) and absent without a padding token.
+        await expect(container.style.display).toBe('flex');
+        await expect(container.style.gap).toBe('');
 
         const inputs = document.querySelectorAll('input');
         const alpha = inputs[0] as HTMLInputElement;
@@ -87,14 +90,14 @@ export const CheckboxGroup = asStory({
     }
 });
 
-// Themed variant: the 'light' sample now carries the `checkboxGroup` key (display 'flex'), so the
-// story picks it by key — the dual resolution maps it — pinning that the theme key lands under the
-// consumer's className.
+// Themed variant: the 'light' sample's primitives land through groupStyle's derivation (flex
+// strip, gap = base padding / 2), under the consumer's className.
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {
         const container = document.querySelector('[data-orientation]') as HTMLDivElement;
         await expect(container.style.display).toBe('flex');
+        await expect(container.style.gap).toBe('0.5rem');
         await expect(container.className).toBe('consumer-group');
     }
 });

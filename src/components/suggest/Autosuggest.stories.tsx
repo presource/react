@@ -366,15 +366,16 @@ export const RenderOptionSlot = asStory({
     }
 });
 
-// Theme merge + consumer style wins: the `suggest` key themes the input, the consumer's `style`
-// rides on top (fontSize overrides the theme's), `suggestList` themes the popup and
-// `suggestOption` the rows — the family contract (Button.tsx pattern) on the three new keys.
+// Primitive derivation + consumer style wins: the base primitives theme the input via controlStyle
+// (the consumer's `style` rides on top — fontSize overrides the derivation's), the popup takes
+// listStyle and the rows optionStyle. The borderSize override (0.25) widens every composed border
+// (R5: composed from borderColor + borderSize at render time).
 export const ThemeMerge = asStory({
     args: {
         theme: {
-            suggest: { padding: '4px', fontSize: '12px' },
-            suggestList: { borderWidth: '3px' },
-            suggestOption: { padding: '6px' },
+            padding: 1,
+            borderColor: '#d1d5db',
+            borderSize: 0.25,
         },
         style: { fontSize: '30px', color: 'red' },
         options: FRUIT,
@@ -382,13 +383,15 @@ export const ThemeMerge = asStory({
     play: async () => {
         await $user.click(inputEl());
         const input = inputEl();
-        // Theme-only key lands; the overlapping key takes the consumer's value.
-        await expect(input.style.padding).toBe('4px');
+        // Theme-derived key lands (controlStyle: half-base padding); the overlapping key takes the
+        // consumer's value.
+        await expect(input.style.padding).toBe('0.5rem');
         await expect(input.style.fontSize).toBe('30px');
         await expect(input.style.color).toBe('red');
-        // Popup and rows take their own theme keys.
+        // Popup and rows take their own derivations (the borderSize override widens the popup's
+        // composed border).
         const list = document.querySelector('[role="listbox"]') as HTMLElement;
-        await expect(list.style.borderWidth).toBe('3px');
-        await expect(optionRows()[0].style.padding).toBe('6px');
+        await expect(list.style.borderWidth).toBe('0.25rem');
+        await expect(optionRows()[0].style.padding).toBe('0.5rem');
     }
 });

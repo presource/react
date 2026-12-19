@@ -158,12 +158,13 @@ export const StickyStays = asTestStory(async () => {
     }
 });
 
-// ThemedToast: the `toast` theme key lands on every toast node (the theme styling channel), with
-// an inline config so the pinned border is distinct from every sample's.
+// ThemedToast: the derived surface lands on every toast node (the theme styling channel), with
+// an inline primitive config (borderColor + borderSize compose the border at render time, R5) so
+// the pinned border is distinct from every sample's.
 export const ThemedToast = asStory({
-    args: { theme: { toast: { border: '2px solid red' } } },
+    args: { theme: { borderColor: 'red', borderSize: 0.125 } },
     play: async () => {
         await click('ShowSticky');
-        await expect(toastOf('Sticky saved')?.style.border).toBe('2px solid red');
+        await expect(toastOf('Sticky saved')?.style.border).toBe('0.125rem solid red');
     }
 });
