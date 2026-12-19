@@ -52,7 +52,17 @@ export const functionalComponent: FunctionalComponent = (component, functionalPr
                 return reactiveProps;
             },
             function: ({ value }) => {
-                return value(propsReactive(props));
+                // Same reason as the object branch above: the logic receives props it may write to,
+                // so it never gets the original. React's dev build freezes the element props
+                // (`Object.freeze(element.props)` in the internal `ReactElement` factory), and
+                // `propsReactive`'s set trap returns `true`, which makes `objectProxy` perform the
+                // ordinary assignment on its own target — a write through the proxy against the
+                // frozen props throws ("Cannot add property <key>, object is not extensible" for a
+                // new key, "Cannot assign to read only property" for an existing one). Spreading into
+                // a mutable copy first is what keeps the trap legal, exactly as in
+                // builder/reactive/reactive-component.ts; examples/FunctionalButton.stories is the
+                // story that exercises this write.
+                return value(propsReactive({ ...props }));
             }
         });
 

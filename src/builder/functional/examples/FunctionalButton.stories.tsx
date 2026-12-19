@@ -26,4 +26,8 @@ export default meta;
 export const FunctionalButton = asTestStory(async () => {
     // Click the button (it should exist)
     await $dom.button('Headless Button').click();
+    // The write went through the reactive props, so it re-rendered: the default label is
+    // non-numeric, so the first click restarts the count at 1. Without the write surfacing,
+    // the click would just leave 'Headless Button' on screen and this lookup would time out.
+    await $dom.button('1').isValid();
 });
