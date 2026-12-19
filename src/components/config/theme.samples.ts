@@ -36,10 +36,14 @@ const base: ThemeConfig = {
     spinner: { fontSize: 14 },
     progress: { height: 8, borderRadius: 999 },
     tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #d1d5db' },
-    tab: { padding: '6px 12px', fontSize: 14 },
-    tabActive: { borderBottom: '2px solid #2563eb' },
+    tab: { padding: '8px 12px', fontSize: 14, color: '#374151' },
+    tabActive: { borderBottom: '2px solid #2563eb', color: '#2563eb', fontWeight: 600 },
     accordion: { display: 'flex', flexDirection: 'column', gap: 4 },
     accordionItem: { border: '1px solid #d1d5db', borderRadius: 6 },
+    // Motion family (R5): publishes --presource-motion-*/ease-* custom properties on the Theme
+    // wrapper; every component transition reads them via var(). colors.primary retints
+    // --presource-accent, which the opt-in stylesheet's hover/selected rules consume.
+    motion: { fast: '120ms', normal: '200ms', slow: '320ms', ease: 'cubic-bezier(0.4, 0, 0.2, 1)', easeEmphasized: 'cubic-bezier(0.2, 0, 0, 1)' },
     colors: { primary: '#2563eb' }
 };
 
@@ -64,8 +68,9 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         badge: { background: '#374151', color: '#f9fafb', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
         tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #374151' },
         tab: { color: '#9ca3af' },
-        tabActive: { borderBottom: '2px solid #60a5fa', color: '#f9fafb' },
+        tabActive: { borderBottom: '2px solid #60a5fa', color: '#f9fafb', fontWeight: 600 },
         accordionItem: { border: '1px solid #374151', borderRadius: 6 },
+        motion: { fast: '110ms', normal: '180ms', slow: '300ms' },
         colors: { primary: '#60a5fa' }
     }),
     brand: layer(base, {
@@ -77,6 +82,11 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         suggestList: { border: '1px solid #2563eb', borderRadius: 4, padding: 4 },
         mention: { border: '1px solid #2563eb', borderRadius: 4, padding: '4px 8px', fontSize: 14, minHeight: 34 },
         mentionList: { border: '1px solid #2563eb', borderRadius: 4, padding: 4 },
+        // Brand voice: pill tabs, filled active state (no underline indicator).
+        tabs: { display: 'flex', gap: 4 },
+        tab: { borderRadius: 999, padding: '6px 14px', fontWeight: 500 },
+        tabActive: { borderBottom: 'none', background: '#dbeafe', color: '#1d4ed8', fontWeight: 600 },
+        motion: { fast: '100ms', normal: '180ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' },
         colors: { primary: '#2563eb' }
     }),
     highContrast: layer(base, {
@@ -96,9 +106,10 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         badge: { background: '#000000', color: '#ffffff', borderRadius: 0, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
         spinner: { fontSize: 14, fontWeight: 700 },
         tabs: { display: 'flex', gap: 4, borderBottom: '2px solid #000000' },
-        tab: { fontSize: 14, fontWeight: 700 },
-        tabActive: { borderBottom: '3px solid #000000' },
+        tab: { fontSize: 14, fontWeight: 700, color: '#000000' },
+        tabActive: { borderBottom: '3px solid #000000', background: '#000000', color: '#ffffff' },
         accordionItem: { border: '2px solid #000000', borderRadius: 0 },
+        motion: { fast: '100ms', normal: '160ms', slow: '240ms' },
         colors: { primary: '#000000' }
     }),
     pastel: layer(base, {
@@ -117,8 +128,9 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         alert: { background: '#fdf2f8', color: '#831843', border: '1px solid #f9a8d4', borderRadius: 12, padding: '8px 12px', fontSize: 14 },
         badge: { background: '#fbcfe8', color: '#831843', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
         tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #f9a8d4' },
-        tabActive: { borderBottom: '2px solid #ec4899' },
+        tabActive: { borderBottom: '2px solid #ec4899', color: '#ec4899', fontWeight: 600 },
         accordionItem: { border: '1px solid #f9a8d4', borderRadius: 12 },
+        motion: { fast: '140ms', normal: '240ms', slow: '360ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' },
         colors: { primary: '#ec4899' }
     }),
     minimal: layer(base, {
@@ -140,9 +152,10 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         badge: { background: 'transparent', color: '#6b7280', borderRadius: 0, padding: '2px 0', fontSize: 12 },
         tabs: { display: 'flex', gap: 12, borderBottom: 'none' },
         tab: { padding: '6px 0', fontSize: 14 },
-        tabActive: { borderBottom: '1px solid #374151' },
+        tabActive: { borderBottom: '1px solid #374151', color: '#111827' },
         accordion: { display: 'flex', flexDirection: 'column', gap: 0 },
         accordionItem: { border: 'none', borderBottom: '1px solid #e5e7eb', borderRadius: 0 },
+        motion: { fast: '80ms', normal: '140ms', slow: '200ms' },
         colors: { primary: '#6b7280' }
     }),
     retro: layer(base, {
@@ -161,8 +174,9 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         alert: { background: '#fffbeb', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '8px 12px', fontSize: 14 },
         badge: { background: '#fbbf24', color: '#451a03', border: '2px solid #451a03', borderRadius: 2, padding: '2px 8px', fontSize: 12, fontWeight: 700 },
         tabs: { display: 'flex', gap: 4, borderBottom: '2px solid #451a03' },
-        tabActive: { borderBottom: '3px solid #b45309' },
+        tabActive: { borderBottom: '3px solid #b45309', color: '#b45309', fontWeight: 700 },
         accordionItem: { border: '2px solid #451a03', borderRadius: 2 },
+        motion: { fast: '100ms', normal: '240ms', ease: 'steps(4, end)' },
         colors: { primary: '#b45309' }
     }),
     nature: layer(base, {
@@ -181,8 +195,9 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         alert: { background: '#f0fdf4', color: '#14532d', border: '1px solid #86efac', borderRadius: 8, padding: '8px 12px', fontSize: 14 },
         badge: { background: '#bbf7d0', color: '#14532d', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
         tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #86efac' },
-        tabActive: { borderBottom: '2px solid #16a34a' },
+        tabActive: { borderBottom: '2px solid #16a34a', color: '#16a34a', fontWeight: 600 },
         accordionItem: { border: '1px solid #86efac', borderRadius: 8 },
+        motion: { fast: '120ms', normal: '220ms', slow: '340ms' },
         colors: { primary: '#16a34a' }
     }),
     neon: layer(base, {
@@ -203,8 +218,9 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         spinner: { fontSize: 14, textShadow: '0 0 6px #22d3ee' },
         tabs: { display: 'flex', gap: 4, borderBottom: '1px solid #164e63' },
         tab: { color: '#0e7490' },
-        tabActive: { borderBottom: '2px solid #22d3ee', color: '#e0f2fe' },
+        tabActive: { borderBottom: '2px solid #22d3ee', color: '#e0f2fe', fontWeight: 600, textShadow: '0 0 6px #22d3ee' },
         accordionItem: { border: '1px solid #164e63', borderRadius: 4 },
+        motion: { fast: '90ms', normal: '160ms', slow: '360ms' },
         colors: { primary: '#22d3ee' }
     }),
     corporate: layer(base, {
@@ -224,8 +240,9 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         badge: { background: '#1e3a5f', color: '#ffffff', borderRadius: 2, padding: '2px 8px', fontSize: 12 },
         tabs: { display: 'flex', gap: 0, borderBottom: '1px solid #94a3b8' },
         tab: { padding: '8px 16px', fontSize: 13 },
-        tabActive: { borderBottom: '2px solid #1e3a5f' },
+        tabActive: { borderBottom: '2px solid #1e3a5f', color: '#1e3a5f', fontWeight: 600 },
         accordionItem: { border: '1px solid #94a3b8', borderRadius: 2 },
+        motion: { fast: '100ms', normal: '180ms' },
         colors: { primary: '#1e3a5f' }
     }),
     cozy: layer(base, {
@@ -244,8 +261,9 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         alert: { background: '#fffbeb', color: '#78350f', border: '1px solid #fcd34d', borderRadius: 10, padding: '8px 12px', fontSize: 15 },
         badge: { background: '#fcd34d', color: '#78350f', borderRadius: 999, padding: '2px 8px', fontSize: 12 },
         tabs: { display: 'flex', gap: 6, borderBottom: '1px solid #fcd34d' },
-        tabActive: { borderBottom: '2px solid #d97706' },
+        tabActive: { borderBottom: '2px solid #d97706', color: '#d97706', fontWeight: 600 },
         accordionItem: { border: '1px solid #fcd34d', borderRadius: 10 },
+        motion: { fast: '140ms', normal: '260ms', slow: '380ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' },
         colors: { primary: '#d97706' }
     })
 };

@@ -36,6 +36,7 @@ All imports from `@presource/react` — React hooks, context stores, and builder
 - [Overlay](#overlay)
 - [Feedback](#feedback)
 - [Navigation](#navigation)
+- [Motion & tokens](#motion--tokens)
 
 ### Context
 - [Global Context Store](#global-context-store)
@@ -93,6 +94,12 @@ emit no CSS, no class string — every visual is supplied by the consumer throug
 [Design System](#design-system) section). State the component owns is published as `data-*`
 attributes so consumers can target it without knowing the styling.
 
+**Carve-out (Navigation):** `Tabs` and `Accordion` own STRUCTURAL layout defaults (tab strip
+arrangement, button reset, stacked accordion, open/close + panel-enter animation via motion tokens)
+so they look correct with zero theme — see [Navigation](#navigation) and
+[Motion & tokens](#motion--tokens). Merge order everywhere: component default < theme family key <
+consumer `style` prop (consumer still wins).
+
 ### Button
 A raw `<button>` whose content is `label` (children still render when no label is given).
 
@@ -142,15 +149,19 @@ function MyComponent() {
 
 ---
 
-## Design System
+### Design System
 
 Themed, unstyled component families built by the design-system build. Same no-CSS contract as the
-[Base Components](#base-components) section, plus two styling channels:
+[Base Components](#base-components) section (minus the Navigation structural/motion carve-out),
+plus three styling channels:
 
 1. **`<Theme>` keys** — each component reads one scoped `React.CSSProperties` key from the nearest
    `<Theme>` ancestor via `useTheme()` and merges it under its own `style` prop (consumer wins).
 2. **`data-*` attributes** — every piece of component-owned state is published as `data-*` so
    consumers can style it with plain attribute selectors.
+3. **Motion tokens** — the typed `motion`/`colors` theme families publish CSS custom properties on
+   the `<Theme>` wrapper; component transitions/animations read them via `var(--token, fallback)`.
+   See [Motion & tokens](#motion--tokens).
 
 Everything below is reachable from the `@presource/react` barrel (`src/components/index.ts` wires all
 family barrels; `form/index.ts` wires the whole form family).
@@ -176,7 +187,7 @@ themeStore().button = { ... };   // imperative write — re-renders subscribers
 - `ThemeConfig` types every family key (table below) and keeps an open `[key: string]: any` index signature, so consumer-specific themejson keys pass through untouched.
 - `useTheme()` returns the live config; `themeStore()` is the underlying store accessor.
 
-**ThemeConfig keys** (all optional `React.CSSProperties`):
+**ThemeConfig keys** (all optional `React.CSSProperties`, except the two typed families):
 
 | Family | Keys |
 |---|---|
@@ -186,7 +197,9 @@ themeStore().button = { ... };   // imperative write — re-renders subscribers
 | mention | `mention` (editor), `mentionList` (popup) |
 | overlay | `modal`, `modalBackdrop`, `popover`, `tooltip`, `drawer`, `drawerBackdrop` |
 | feedback | `toast`, `alert`, `badge`, `spinner`, `progress` |
-| navigation | `tabs`, `tab`, `tabActive`, `accordion`, `accordionItem` |
+| navigation | `tabs`, `tab`, `tabActive`, `tabsPanel`, `accordion`, `accordionItem` |
+| motion | `motion: ThemeMotion` — `{ fast?, normal?, slow?, ease?, easeEmphasized? }` |
+| colors | `colors: ThemeColors` — `{ primary? }` retints `--presource-accent` |
 
 **Sample themes:** `config/theme.samples.ts` exports `SampleThemes` and `overlay/overlay.samples.ts`
 exports `OverlaySampleThemes` — 12 keys each: `none`, `light`, `dark`, `brand`, `highContrast`,
@@ -195,7 +208,56 @@ full-key neutral base deep-merged with per-theme overrides via `objectMerge`), s
 real values for every key its family reads. Every themed story registers one of the maps as its
 `theme` control (configureStoryControls) and defaults to the `light` key, so the default render is
 styled instead of vanilla; `none` keeps the empty config, and the stories whose plays pin the
-unstyled contract pass `args: { theme: 'none' }` explicitly.
+unstyled contract pass `args: { theme: 'none' }` explicitly. `SampleThemes` additionally carries a
+per-theme `motion` block (speed/easing personality: minimal snappy, retro stepped, cozy slow) and
+`colors.primary` per theme; hover/focus-visible interaction states come from the opt-in stylesheet
+(see [Motion & tokens](#motion--tokens)), skinned per theme by `--presource-accent`/`--presource-hover`.
+
+### Motion & tokens
+
+`src/styles/presource.css` — an OPTIONAL, source-shipped sheet (allowed under the repo's
+source-only library rule; `files: ["src"]` ships it). Import once at the app root:
+
+```tsx
+import '@presource/react/src/styles/presource.css';
+```
+
+The package works WITHOUT the import: every component style that references a token carries an
+inline fallback (`var(--presource-motion-normal, 200ms)`), so the sheet only overrides fallbacks
+when loaded. Storybook's `.storybook/preview.ts` imports it so sample themes show interaction
+states. The sheet has three jobs:
+
+1. **`:root` token defaults:**
+
+| Token | Default | Consumed by |
+|---|---|---|
+| `--presource-motion-fast` | `120ms` | tab button + accordion header transitions |
+| `--presource-motion-normal` | `200ms` | tab panel enter animation, accordion grid transition |
+| `--presource-motion-slow` | `320ms` | reserved for consumer/theme CSS |
+| `--presource-ease-standard` | `cubic-bezier(0.4, 0, 0.2, 1)` | all component transitions |
+| `--presource-ease-emphasized` | `cubic-bezier(0.2, 0, 0, 1)` | reserved for consumer/theme CSS |
+| `--presource-accent` | `#2563eb` | stylesheet hover/selected/focus rules |
+| `--presource-hover` | `rgba(0, 0, 0, 0.06)` | stylesheet hover tint |
+
+2. **Keyframes:** `presource-panel-enter` (fade + 4px rise). `Tabs` remounts its panel
+   (`key={value}`) per selection, so the enter animation replays on every tab change. A missing
+   keyframe name simply animates nothing — no error without the import.
+3. **Interaction rules** on stable hooks: `[role='tab']:hover:not([disabled]):not([data-selected])`,
+   `:focus-visible` rings, `[data-open] > button:hover`, plus a `prefers-reduced-motion` kill
+   switch. Plain rules lose to inline styles (stylesheet < inline), so the rules that fight
+   component-owned inline defaults — both hover tints and both reduced-motion overrides — carry
+   `!important`. The hover tint is scoped `:not([data-selected])` so it never replaces a themed
+   selected fill. The SELECTED-TAB ACCENT is deliberately NOT a sheet rule: it is a component
+   inline default (`color: var(--presource-accent, #2563eb)` on the active tab, merged under
+   `theme.tabActive`) — a stylesheet `!important` there would also stomp inline theme colors
+   (highContrast's inverted active tab). `src/styles/presource.test.ts` pins the `!important`
+   intent (vitest never loads the sheet, so nothing else exercises the cascade).
+
+**JS/TS route (R5):** `<Theme theme={{ motion: { fast: 80, normal: '250ms', ease: 'ease-out' } }}> `
+publishes the SAME custom properties on the Theme wrapper div (numbers serialize to `ms`), so a
+provider overrides the `:root` defaults for its subtree without any CSS. Precedence, per token:
+consumer/theme provider var > shipped `:root` > component inline fallback. CSS route for
+consumers: override the same custom properties in their own stylesheet.
 
 ### Form
 
@@ -281,16 +343,27 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
 
 ### Navigation
 
-`src/components/navigation/` — ARIA-pattern keyboard support, no focus stealing on traversal.
+`src/components/navigation/` — ARIA-pattern keyboard support, no focus stealing on traversal. Both
+components own STRUCTURAL layout + motion defaults (the carve-out documented in
+[Motion & tokens](#motion--tokens)): they arrange themselves correctly under ANY theme, including
+`none`; theme keys only skin.
 
 - `Tabs` — fully controlled: `value`, `onChange(id)`, `tabs: { id, label, disabled? }[]`,
-  `renderPanel?(id)` renders a `role="tabpanel"` region. ArrowLeft/Right wrap + skip disabled,
-  Home/End. Keys: `tabs` (tablist root), `tab`, `tabActive` (active last — overrides `tab`). Hook:
-  `data-selected` on the active tab.
+  `renderPanel?(id)` renders a `role="tabpanel"` region as a SIBLING below the tablist root
+  (fragment, never a flex child of the strip). ArrowLeft/Right wrap + skip disabled, Home/End.
+  Keys: `tabs` (tablist root, default `display:flex; gap:4`), `tab` / `tabActive` (buttons merge
+  a reset default — `background/border:none`, `cursor:pointer`, `font:inherit` — then `tab`, then
+  `tabActive`), `tabsPanel` (panel padding + `presource-panel-enter` keyframe animation, re-keyed
+  per selection). Hooks: `data-selected` on the active tab; the active tab also carries an inline
+  accent default (`var(--presource-accent, #2563eb)`, under `theme.tabActive`).
 - `Accordion` — `items: { id, header, content }[]`; hybrid controlled/uncontrolled via
   `openIds?` / `defaultOpenIds?` + `onChange(ids)` (FULL next list); `multiple?` (default false: one
-  open at a time). Keys: `accordion` (container), `accordionItem` (per item wrapper). Hook:
-  `data-open="true|false"` per item.
+  open at a time). Keys: `accordion` (container, default stacked column), `accordionItem` (per item
+  wrapper). Regions stay MOUNTED for animation: a grid-template-rows `0fr`→`1fr` transition on a
+  wrapper (token-driven duration/easing) collapses/expands them; closed regions carry
+  `aria-hidden="true"` so AT agrees with the visual collapse (content inside stays tab-reachable —
+  the accepted trade-off of animating without `display:none`). Hooks: `data-open="true|false"` per
+  item; the header button is the `[data-open] > button` styling hook the stylesheet targets.
 
 ---
 

@@ -21,7 +21,8 @@ export type TabsProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'onChange'> 
     value: string;
     onChange: (id: string) => void;
     tabs: TabItem[];
-    // When given, a role="tabpanel" region renders beside the tablist for the active id.
+    // When given, a role="tabpanel" region renders BELOW the tablist for the active id (sibling
+    // of the tablist root, not a child — see the fragment in the render below).
     renderPanel?: (id: string) => React.ReactNode;
 };
 
@@ -45,6 +46,33 @@ const findLastSelectable = (tabs: TabItem[]): number => {
         if (!tabs[index].disabled) return index;
     }
     return -1;
+};
+
+// Shared transition string for the tab buttons: background/color skin swaps through the motion
+// tokens, so every theme animates hover/selection at the configured speed without shipping CSS.
+const TAB_TRANSITION =
+    'background var(--presource-motion-fast, 120ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1)), color var(--presource-motion-fast, 120ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))';
+
+// Component-owned STRUCTURAL defaults (R1) — merged FIRST, so theme tabs/tab/tabsPanel keys
+// override them and the consumer `style` prop wins over everything (merge order everywhere:
+// default < theme < consumer). With zero theme these values are what make a <Tabs> look like
+// tabs: horizontal strip + reset buttons + a padded panel with an enter animation. The
+// animation NAME references the @keyframes in src/styles/presource.css; without that opt-in
+// import the animation-name simply resolves to nothing (no error, no animation).
+const TAB_STRIP_DEFAULT: React.CSSProperties = { display: 'flex', gap: 4 };
+const TAB_BUTTON_DEFAULT: React.CSSProperties = {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    font: 'inherit',
+    color: 'inherit',
+    padding: '8px 12px',
+    transition: TAB_TRANSITION
+};
+const PANEL_DEFAULT: React.CSSProperties = {
+    padding: '12px 4px',
+    animation:
+        'presource-panel-enter var(--presource-motion-normal, 200ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))'
 };
 
 // Tabs replaces the ~5 hand-rolled role="tablist" sites (create-storyline HomeDesk,
@@ -71,52 +99,69 @@ export const Tabs = React.memo((props: TabsProps) => {
         if (target >= 0 && tabs[target].id !== value) onChange(tabs[target].id);
     };
 
-    const listStyle = theme.tabs;
-    const mergedListStyle = listStyle ? { ...listStyle, ...style } : style;
+    // default < theme.tabs < consumer style (the ThemedTabs play pins consumer-wins on the root).
+    const mergedListStyle = { ...TAB_STRIP_DEFAULT, ...theme.tabs, ...style };
 
     return (
-        <div {...rest} role="tablist" style={mergedListStyle}>
-            {tabs.map((tab, index) => {
-                const active = tab.id === value;
+        // Fragment, NOT a nested wrapper: the tabpanel is a SIBLING of the tablist root so a
+        // theme `tabs { display: flex }` can never pull the panel into the strip (the pre-T2
+        // one-row layout bug). Both land in the consumer's DOM slot via {...rest} above.
+        <>
+            <div {...rest} role="tablist" style={mergedListStyle}>
+                {tabs.map((tab, index) => {
+                    const active = tab.id === value;
 
-                // tab, then tabActive over it: the active variant wins on shared keys.
-                const tabStyle = active ? { ...(theme.tab ?? {}), ...(theme.tabActive ?? {}) } : theme.tab;
+                    // default < theme.tab < active accent default < theme.tabActive (last wins).
+                    // The accent is an INLINE default (var() chain: provider var > :root >
+                    // fallback) — a sheet rule with !important here would also stomp inline
+                    // THEME colors like highContrast's inverted active tab.
+                    const tabStyle = {
+                        ...TAB_BUTTON_DEFAULT,
+                        ...(theme.tab ?? {}),
+                        ...(active ? { color: 'var(--presource-accent, #2563eb)' } : {}),
+                        ...(active ? theme.tabActive ?? {} : {})
+                    };
 
-                return (
-                    <button
-                        key={tab.id}
-                        type="button"
-                        role="tab"
-                        id={`presource-tab-${tab.id}`}
-                        aria-selected={active}
-                        aria-controls={`presource-panel-${tab.id}`}
-                        // data-selected rides ONLY the active tab (absent otherwise), so consumers
-                        // can style [data-selected] without an attribute-equality selector.
-                        data-selected={active || undefined}
-                        disabled={tab.disabled}
-                        // Roving tabindex: one stop for the whole tablist, on the active tab.
-                        tabIndex={active ? 0 : -1}
-                        style={tabStyle}
-                        // The disabled guard mirrors the browser: a programmatic click on a disabled
-                        // tab must never select.
-                        onClick={() => {
-                            if (!tab.disabled) onChange(tab.id);
-                        }}
-                        onKeyDown={(event) => handleKeyDown(event, index)}
-                    >
-                        {tab.label}
-                    </button>
-                );
-            })}
+                    return (
+                        <button
+                            key={tab.id}
+                            type="button"
+                            role="tab"
+                            id={`presource-tab-${tab.id}`}
+                            aria-selected={active}
+                            aria-controls={`presource-panel-${tab.id}`}
+                            // data-selected rides ONLY the active tab (absent otherwise), so consumers
+                            // can style [data-selected] without an attribute-equality selector.
+                            data-selected={active || undefined}
+                            disabled={tab.disabled}
+                            // Roving tabindex: one stop for the whole tablist, on the active tab.
+                            tabIndex={active ? 0 : -1}
+                            style={tabStyle}
+                            // The disabled guard mirrors the browser: a programmatic click on a disabled
+                            // tab must never select.
+                            onClick={() => {
+                                if (!tab.disabled) onChange(tab.id);
+                            }}
+                            onKeyDown={(event) => handleKeyDown(event, index)}
+                        >
+                            {tab.label}
+                        </button>
+                    );
+                })}
+            </div>
             {renderPanel && (
+                // key={value} REMOUNTS the panel on every tab change, replaying the enter
+                // keyframe per selection — the cheap re-trigger the design direction asked for.
                 <div
+                    key={value}
                     id={`presource-panel-${value}`}
                     role="tabpanel"
                     aria-labelledby={`presource-tab-${value}`}
+                    style={{ ...PANEL_DEFAULT, ...theme.tabsPanel }}
                 >
                     {renderPanel(value)}
                 </div>
             )}
-        </div>
+        </>
     );
 });

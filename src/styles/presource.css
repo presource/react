@@ -1,0 +1,88 @@
+/*
+ * @presource/react motion + interaction tokens — OPTIONAL opt-in import.
+ *
+ *   import '@presource/react/src/styles/presource.css';   (or a relative path to it)
+ *
+ * The package works without this file: every component style that references a token below
+ * carries an inline fallback (var(--token, fallback)), so the defaults here only override the
+ * fallbacks when the sheet is loaded. Storybook's preview imports it so the sample themes show
+ * their interaction states.
+ *
+ * Two jobs:
+ *  1. :root motion tokens — durations/easings consumed by component inline styles via var().
+ *     <Theme theme={{ motion: { ... } }}> sets the SAME custom properties per-provider, so JS/TS
+ *     consumers reconfigure speed without touching CSS (see ThemeMotion in config/theme.tsx).
+ *  2. Interaction rules keyed on the components' stable ARIA/data hooks ([role="tab"],
+ *     [data-selected], [data-open] > button) — hover/focus-visible states cannot live in inline
+ *     CSSProperties, so they live here. Colors flow through --presource-accent / --presource-hover
+ *     custom properties, which <Theme theme={{ colors: { primary } }}> retints per theme.
+ */
+
+:root {
+    /* Motion tokens — component inline styles read these with inline fallbacks. */
+    --presource-motion-fast: 120ms;
+    --presource-motion-normal: 200ms;
+    --presource-motion-slow: 320ms;
+    --presource-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+    --presource-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
+
+    /* Interaction tokens — retinted per theme via the colors.primary theme key. */
+    --presource-accent: #2563eb;
+    --presource-hover: rgba(0, 0, 0, 0.06);
+}
+
+/* Tab panel enter — Tabs remounts the panel (key={value}) on every tab change, so the
+   keyframe replays per selection. Referenced by the tabsPanel default in Tabs.tsx. */
+@keyframes presource-panel-enter {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Interaction states. Every rule targets a stable hook the component already publishes.
+   WHY !important: Tabs/Accordion own inline structural defaults (TAB_BUTTON_DEFAULT /
+   HEADER_DEFAULT set background:'none'; PANEL_DEFAULT / regionWrapperStyle set animation /
+   transition), and an inline style beats ANY author-stylesheet declaration without
+   !important — the contested rules below would be dead code without the flag. The
+   :focus-visible rules carry no !important — outline is not an inline default, so plain
+   specificity suffices. Deliberately NOT here: the selected-tab accent color — that is a
+   component inline default (var(--presource-accent, …) under theme.tabActive in Tabs.tsx),
+   because a stylesheet !important there would also stomp inline THEME tab colors (e.g.
+   highContrast's inverted active tab) and no selector can detect "theme set this inline".
+   The hover tint is scoped :not([data-selected]) so it never replaces a themed selected fill. */
+
+/* Tabs: hover tint on UNSELECTED tabs (a themed selected fill must survive) + focus ring. */
+[role='tab']:hover:not([disabled]):not([data-selected]) {
+    background: var(--presource-hover) !important;
+}
+[role='tab']:focus-visible {
+    outline: 2px solid var(--presource-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* Accordion: header is the direct-child button of the [data-open] item wrapper. */
+[data-open] > button:hover {
+    background: var(--presource-hover) !important;
+}
+[data-open] > button:focus-visible {
+    outline: 2px solid var(--presource-accent);
+    outline-offset: -2px;
+}
+
+/* Reduced motion: kill the panel keyframe and the accordion grid transition. Both fight
+   inline component defaults (PANEL_DEFAULT.animation / regionWrapperStyle.transition), so
+   !important is load-bearing — without it this block is dead code. */
+@media (prefers-reduced-motion: reduce) {
+    [role='tabpanel'] {
+        animation: none !important;
+    }
+    [data-open] > div {
+        transition: none !important;
+    }
+}

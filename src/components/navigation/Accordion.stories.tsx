@@ -64,13 +64,17 @@ export const Single = asTestStory(async () => {
     const wrapA1 = await wrapOf('A1');
     const wrapA2 = await wrapOf('A2');
 
-    // defaultOpenIds seeds the uncontrolled state; closed items carry data-open="false" and no
-    // region; the open header is aria-expanded.
+    // defaultOpenIds seeds the uncontrolled state. Regions now stay MOUNTED for the grid-row
+    // open/close animation (R2): closed items carry data-open="false" and their region is hidden
+    // from AT via aria-hidden, not unmounted.
     await expect(wrapA1.getAttribute('data-open')).toBe('true');
     await expect(wrapA2.getAttribute('data-open')).toBe('false');
     await expect((await $dom.button('A1').element()).getAttribute('aria-expanded')).toBe('true');
     await expect(screen.queryByText('Content A1')).toBeDefined();
-    await expect(screen.queryByText('Content A2')).toBeNull();
+    // Closed-region lookup by id: getByRole's name matching against an aria-hidden element is
+    // flaky in happy-dom, and the id is the stable wiring contract anyway.
+    const regionA2 = document.getElementById('presource-accordion-panel-b')!;
+    await expect(regionA2.getAttribute('aria-hidden')).toBe('true');
 
     // Single mode: opening A2 REPLACES A1 (one open at a time) and onChange reports ['b'].
     await $dom.button('A2').click();
@@ -79,14 +83,16 @@ export const Single = asTestStory(async () => {
     await expect(screen.queryByText('Content A2')).toBeDefined();
     await expect(screen.queryByText('Log:b')).toBeDefined();
 
-    // The open region is labelled by its header (button + region wiring).
+    // The open region is labelled by its header and visible to AT (button + region wiring).
     const region = screen.getByRole('region', { name: 'A2' });
     await expect(region.getAttribute('aria-labelledby')).toBe('presource-accordion-header-b');
+    await expect(region.getAttribute('aria-hidden')).toBe('false');
 
-    // Clicking the open header closes it (toggle), onChange reports [].
+    // Clicking the open header closes it (toggle), onChange reports [] — the region collapses
+    // (aria-hidden flips back) but stays mounted for the reverse animation.
     await $dom.button('A2').click();
     await expect(wrapA2.getAttribute('data-open')).toBe('false');
-    await expect(screen.queryByText('Content A2')).toBeNull();
+    await expect(regionA2.getAttribute('aria-hidden')).toBe('true');
     await expect(screen.queryByText('Log:')).toBeDefined();
 });
 

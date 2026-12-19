@@ -29,10 +29,45 @@ export type AccordionProps = Omit<React.ComponentPropsWithoutRef<'div'>, 'onChan
     multiple?: boolean;
 };
 
+// Shared transition string for the header hover tint — motion tokens with inline fallbacks so
+// the package animates at the configured speed even without the opt-in stylesheet.
+const HEADER_TRANSITION =
+    'background var(--presource-motion-fast, 120ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))';
+
+// Component-owned STRUCTURAL defaults (R2) — merged FIRST (default < theme < consumer, same
+// order as Tabs). Stacked container + reset header button make an <Accordion> an accordion with
+// zero theme; the opt-in stylesheet skins hover/focus on the [data-open] > button hook.
+const CONTAINER_DEFAULT: React.CSSProperties = { display: 'flex', flexDirection: 'column' };
+const HEADER_DEFAULT: React.CSSProperties = {
+    background: 'none',
+    border: 'none',
+    cursor: 'pointer',
+    font: 'inherit',
+    color: 'inherit',
+    textAlign: 'left',
+    width: '100%',
+    padding: '10px 12px',
+    transition: HEADER_TRANSITION
+};
+
+// Region wrapper animation (R2): a grid-template-rows 0fr→1fr transition animates the region's
+// height WITHOUT measuring it and WITHOUT unmounting content. The inner region div clips via
+// overflow:hidden; the closed state is hidden from AT via aria-hidden on the region itself
+// (display:none would kill the transition, so visibility rides the collapse + aria-hidden).
+const regionWrapperStyle = (isOpen: boolean): React.CSSProperties => ({
+    display: 'grid',
+    gridTemplateRows: isOpen ? '1fr' : '0fr',
+    transition:
+        'grid-template-rows var(--presource-motion-normal, 200ms) var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1))'
+});
+const REGION_DEFAULT: React.CSSProperties = { overflow: 'hidden' };
+
 // Accordion replaces the hand-rolled Collapsible/<details> patterns (story-generator
 // Collapsible, provider <details>): button + region wiring (aria-expanded/controls, labelled
 // region), data-open per item wrapper as the styling hook. Hybrid controlled/uncontrolled: the
 // openIds prop wins when present, otherwise useStateHook state seeded from defaultOpenIds.
+// Regions stay MOUNTED (unlike the pre-T2 conditional unmount) so open/close animates; closed
+// regions carry aria-hidden so screen readers agree with the visual collapse.
 export const Accordion = React.memo((props: AccordionProps) => {
     const { items, openIds, defaultOpenIds, onChange, multiple = false, style, ...rest } = props;
 
@@ -63,8 +98,8 @@ export const Accordion = React.memo((props: AccordionProps) => {
     };
 
     const theme = useTheme();
-    const containerStyle = theme.accordion;
-    const mergedContainerStyle = containerStyle ? { ...containerStyle, ...style } : style;
+    // default < theme.accordion < consumer style.
+    const mergedContainerStyle = { ...CONTAINER_DEFAULT, ...theme.accordion, ...style };
 
     return (
         <div {...rest} style={mergedContainerStyle}>
@@ -78,19 +113,22 @@ export const Accordion = React.memo((props: AccordionProps) => {
                             id={`presource-accordion-header-${item.id}`}
                             aria-expanded={isOpen}
                             aria-controls={`presource-accordion-panel-${item.id}`}
+                            style={HEADER_DEFAULT}
                             onClick={() => toggle(item.id)}
                         >
                             {item.header}
                         </button>
-                        {isOpen && (
+                        <div style={regionWrapperStyle(isOpen)}>
                             <div
                                 id={`presource-accordion-panel-${item.id}`}
                                 role="region"
                                 aria-labelledby={`presource-accordion-header-${item.id}`}
+                                aria-hidden={!isOpen}
+                                style={REGION_DEFAULT}
                             >
                                 {item.content}
                             </div>
-                        )}
+                        </div>
                     </div>
                 );
             })}

@@ -1,5 +1,43 @@
 import React from 'react';
+import { isNumber } from '@presource/core';
 import { localContextStore } from '../../context';
+
+// Typed motion surface (R5): <Theme> publishes these as CSS custom properties on its wrapper, so
+// JS/TS consumers reconfigure animation speed/easing without writing CSS. The custom property
+// names match the :root defaults in src/styles/presource.css — component inline styles read
+// var(--presource-motion-*, fallback), so a provider-level value overrides both the shipped
+// :root default and every inline fallback beneath it (provider vars win over :root by cascade).
+export type ThemeMotion = {
+    fast?: string | number;
+    normal?: string | number;
+    slow?: string | number;
+    ease?: string;
+    easeEmphasized?: string;
+};
+
+// Theme color surface: `primary` retints the interaction tokens (--presource-accent) that the
+// opt-in stylesheet's hover/selected rules consume. Every SampleThemes key already carries
+// colors.primary, so this key was typed to match existing usage.
+export type ThemeColors = {
+    primary?: string;
+};
+
+// Durations serialize to ms; strings pass through untouched (e.g. '0.2s', 'cubic-bezier(...)' for
+// the ease slots).
+const toDuration = (value: string | number): string => (isNumber(value) ? `${value}ms` : value);
+
+// Map the motion/colors families onto the custom-property surface. Only present keys are set, so
+// a theme without `motion` yields an empty style (React omits the attribute entirely).
+const motionVars = (motion?: ThemeMotion, colors?: ThemeColors): React.CSSProperties => {
+    const vars: Record<string, string> = {};
+    if (motion?.fast !== undefined) vars['--presource-motion-fast'] = toDuration(motion.fast);
+    if (motion?.normal !== undefined) vars['--presource-motion-normal'] = toDuration(motion.normal);
+    if (motion?.slow !== undefined) vars['--presource-motion-slow'] = toDuration(motion.slow);
+    if (motion?.ease !== undefined) vars['--presource-ease-standard'] = motion.ease;
+    if (motion?.easeEmphasized !== undefined) vars['--presource-ease-emphasized'] = motion.easeEmphasized;
+    if (colors?.primary !== undefined) vars['--presource-accent'] = colors.primary;
+    return vars as React.CSSProperties;
+};
 
 // Theme configuration grabbed from local context, so any unstyled component under a <Theme>
 // ancestor can style itself without prop passing. The shape is deliberately open: the scoped keys
@@ -40,8 +78,13 @@ export type ThemeConfig = {
     tabs?: React.CSSProperties;
     tab?: React.CSSProperties;
     tabActive?: React.CSSProperties;
+    tabsPanel?: React.CSSProperties;
     accordion?: React.CSSProperties;
     accordionItem?: React.CSSProperties;
+    // Typed non-CSSProperties families (R5): motion sets custom properties on the <Theme>
+    // wrapper; colors.primary retints --presource-accent. See ThemeMotion/ThemeColors above.
+    motion?: ThemeMotion;
+    colors?: ThemeColors;
     [key: string]: any;
 };
 
@@ -60,8 +103,13 @@ export type ThemeProps = {
 };
 
 // <Theme theme={themejson}> — provides the config to every descendant that reads useTheme().
+// The wrapper div exists ONLY to carry the motion/colors custom properties (R5): CSS custom
+// properties inherit through the DOM, and the ContextProvider above is not a DOM node. It has
+// no visual styles of its own, and an empty style object renders no attribute at all.
 export const Theme = ({ theme, children }: ThemeProps) => (
-    <ThemeContextProvider data={theme}>{children}</ThemeContextProvider>
+    <ThemeContextProvider data={theme}>
+        <div style={motionVars(theme?.motion, theme?.colors)}>{children}</div>
+    </ThemeContextProvider>
 );
 
 // Zero-arg read of the live theme config; same reactive read the store exposes (writes via
