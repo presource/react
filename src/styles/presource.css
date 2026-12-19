@@ -5,17 +5,22 @@
  *
  * The package works without this file: every component style that references a token below
  * carries an inline fallback (var(--token, fallback)), so the defaults here only override the
- * fallbacks when the sheet is loaded. Storybook's preview imports it so the sample themes show
+ * fallbacks when the sheet is loaded. Storybook's preview imports it so sample themes show
  * their interaction states.
  *
- * Two jobs:
- *  1. :root motion tokens — durations/easings consumed by component inline styles via var().
+ * Three jobs:
+ *  1. :root token defaults — durations/easings consumed by component inline styles via var().
  *     <Theme theme={{ motion: { ... } }}> sets the SAME custom properties per-provider, so JS/TS
  *     consumers reconfigure speed without touching CSS (see ThemeMotion in config/theme.tsx).
- *  2. Interaction rules keyed on the components' stable ARIA/data hooks ([role="tab"],
- *     [data-selected], [data-open] > button) — hover/focus-visible states cannot live in inline
- *     CSSProperties, so they live here. Colors flow through --presource-accent / --presource-hover
- *     custom properties, which <Theme theme={{ colors: { primary } }}> retints per theme.
+ *  2. Keyframes: presource-panel-enter (tab panel rise), presource-spin (spinner/indeterminate
+ *     progress rotation).
+ *  3. Interaction rules keyed on the components' stable ARIA/data hooks ([role="tab"],
+ *     [data-selected], [data-open] > button, [data-switch-track], [data-indeterminate]) —
+ *     hover/focus-visible/active states cannot live in inline CSSProperties, so they live here.
+ *     Colors flow through --presource-accent / --presource-hover custom properties, which
+ *     <Theme theme={{ colors: { primary } }}> retints per theme. The clickable-cursor rule is
+ *     the one rule that targets a bare element (button): Button owns no class/data hook, and its
+ *     contract forbids an inline default (see the rule's comment).
  */
 
 :root {
@@ -26,9 +31,19 @@
     --presource-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
     --presource-ease-emphasized: cubic-bezier(0.2, 0, 0, 1);
 
-    /* Interaction tokens — retinted per theme via the colors.primary theme key. */
+    /* Interaction tokens — retinted per theme via the colors.primary / colors.hover theme keys. */
     --presource-accent: #2563eb;
     --presource-hover: rgba(0, 0, 0, 0.06);
+
+    /* Semantic hues — the consumer-facing mirror of the colors.info/success/warning/error theme
+       keys, which <Theme> publishes as the SAME custom properties per provider. Nothing in this
+       sheet consumes them (the Message/Toast tints are JS derivations reading the theme keys
+       directly, so an untokened theme stays style-free); they exist so consumer CSS can key
+       [data-variant='error'] etc. off the token chain instead of hard-coding a hue. */
+    --presource-info: #2563eb;
+    --presource-success: #15803d;
+    --presource-warning: #b45309;
+    --presource-error: #b91c1c;
 }
 
 /* Tab panel enter — Tabs remounts the panel (key={value}) on every tab change, so the
@@ -44,7 +59,38 @@
     }
 }
 
-/* Interaction states. Every rule targets a stable hook the component already publishes.
+/* Spinner rotation — referenced by spinnerStyle's animation in themeUtils.ts. The duration/
+   easing slots read the motion tokens, so a theme retimes it; linear is the property of an
+   infinite rotation (an eased spin visibly lurches at the loop point). */
+@keyframes presource-spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+/* Indeterminate progress sweep — the band slides edge-to-edge and recedes, the MUI
+   indeterminate bar. The component publishes data-indeterminate and anchors the band at the
+   leading edge; this sheet animates it (a missing sheet = a static partial band, no error). */
+@keyframes presource-indeterminate {
+    0% {
+        left: -40%;
+        width: 40%;
+    }
+    60% {
+        left: 100%;
+        width: 100%;
+    }
+    100% {
+        left: 100%;
+        width: 100%;
+    }
+}
+
+/* Interaction states. Every rule targets a stable hook the component already publishes — the
+   pointer-cursor rule below is the single exception (Button publishes no hook, see its comment).
    WHY !important: Tabs/Accordion own inline structural defaults (TAB_BUTTON_DEFAULT /
    HEADER_DEFAULT set background:'none'; PANEL_DEFAULT / regionWrapperStyle set animation /
    transition), and an inline style beats ANY author-stylesheet declaration without
@@ -75,14 +121,62 @@
     outline-offset: -2px;
 }
 
-/* Reduced motion: kill the panel keyframe and the accordion grid transition. Both fight
-   inline component defaults (PANEL_DEFAULT.animation / regionWrapperStyle.transition), so
-   !important is load-bearing — without it this block is dead code. */
+/* Switch track focus ring — the button owns the focus, the ring lands on the visible track. */
+[role='switch']:focus-visible [data-switch-track] {
+    outline: 2px solid var(--presource-accent);
+    outline-offset: 2px;
+}
+
+/* Autosuggest/mention option rows: hover + active-row tint + focus, keyed on the combobox
+   family's published row hooks. Hover tints un-selected rows only. */
+[role='option']:hover:not([data-disabled]) {
+    background: var(--presource-hover) !important;
+}
+[role='option'][data-active='true'] {
+    background: var(--presource-hover) !important;
+}
+
+/* Progress indeterminate band: animated only when the sheet is present. The band is the
+   firstElementChild of the [data-indeterminate] well. */
+[data-indeterminate] > div:first-child {
+    animation: presource-indeterminate 1.4s var(--presource-ease-standard, cubic-bezier(0.4, 0, 0.2, 1)) infinite;
+}
+
+/* Clickable cursor. `cursor` is the one affordance the Button family cannot get any other way:
+   buttonStyle() must return {} for an untokened theme (that empty derivation is exactly what pins
+   the unstyled contract — config/theme.stories.tsx asserts a bare Button carries NO style
+   attribute), and Button emits no class/data hook to target, so the rule keys on the native
+   element. Enabled buttons get the hand; [disabled] keeps the arrow so "not clickable" stays
+   visible. No !important — nothing in the family sets an inline cursor on a plain <button>, and
+   where one does (Tabs' TAB_BUTTON_DEFAULT, Accordion's HEADER_DEFAULT) it already says pointer,
+   so inline and sheet agree. Specificity is a single element selector, deliberately the weakest
+   thing here: a consumer's own class rule or inline cursor always wins. */
+button:not([disabled]) {
+    cursor: pointer;
+}
+
+/* Reduced motion: kill every animation/transition this package ships or derives. Both fought
+   inline component defaults, so !important is load-bearing — without it this block is dead code. */
 @media (prefers-reduced-motion: reduce) {
     [role='tabpanel'] {
         animation: none !important;
     }
     [data-open] > div {
         transition: none !important;
+    }
+    [data-toast-viewport] * {
+        animation: none !important;
+        transition: none !important;
+    }
+    [data-indeterminate] > div:first-child {
+        animation: none !important;
+    }
+    [data-switch-track],
+    [data-switch-knob] {
+        transition: none !important;
+    }
+    [role='spinbutton'],
+    [role='status'] {
+        animation: none !important;
     }
 }

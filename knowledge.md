@@ -207,13 +207,16 @@ themeStore().padding = 1.5;      // imperative write — re-renders subscribers
 | colors (strings) | `background`, `color`, `borderColor`, `backdrop` (scrim tint), `accentColor` |
 | sizes (plain numbers, rem — R3/R4) | `borderSize`, `borderRadius`, `padding`, `fontSize`, `shadow` (elevation) |
 | motion | `motion: ThemeMotion` — `{ fast?, normal?, slow?, ease?, easeEmphasized? }` (ms family, NOT rem) |
-| colors family | `colors: ThemeColors` — `{ primary? }` retints `--presource-accent` |
+| colors family | `colors: ThemeColors` — `{ primary?, info?, success?, warning?, error? }`; `primary` retints `--presource-accent`, the four semantic hues publish `--presource-info/-success/-warning/-error` |
 | open | `[key: string]: any` — consumer themejson pass-through |
 
 `accentColor`/`shadow`/`backdrop` are the minimal extras: accent tints the choice controls and the
 active tab (falls back to `colors.primary`); `shadow` is an elevation number from which elevated
 surfaces compose their box-shadow (`${rem(sh)} ${rem(sh)} 0 ${borderColor ?? color}`); `backdrop`
-is the overlay scrim tint, which no opaque primitive can derive losslessly.
+is the overlay scrim tint, which no opaque primitive can derive losslessly. The four semantic hues
+sit in the `colors` family for the same reason: no opaque primitive (background/color/borderColor/
+accentColor) derives a semantic HUE losslessly, so a theme that wants tinted feedback states names
+them.
 
 **Derivations (`themeUtils.ts`)** — `rem(n)` is the single conversion point; each builder returns
 undefined-valued keys for absent tokens (React omits them => the unstyled contract holds):
@@ -222,12 +225,14 @@ undefined-valued keys for absent tokens (React omits them => the unstyled contra
 |---|---|
 | Button, Switch | `buttonStyle` — background/color, composed border, base radius/padding/fontSize (Switch adds `accentStyle`) |
 | Input, Dropdown, Textarea, suggest input, mention editor | `controlStyle` — colors + border, radius = `max(0, borderRadius - borderSize)`, padding/2, base fontSize |
+| Input label | `staticLabel: true` — `fieldStyle`, flex column + gap padding/4 (the component keeps a structural 0.25rem floor for an untokened theme) · `staticLabel: false` (default) — `floatingLabelStyle(theme, state, focused)`: `resting` = base fontSize + base color + the control's inline padding (padding/2, so it sits on the value's line); `floated` = fontSize − 0.125 + `accentColor ?? colors.primary` while focused (base color otherwise) + `background` as the notch chip + padding/4 |
 | RadioBox, Checkbox | `accentStyle` — `accentColor ?? colors.primary` |
 | CheckboxGroup | `groupStyle` — flex strip, gap = padding/2 |
 | FormField | `fieldStyle` — stacked column (structural), gap = padding/4 |
 | suggestList, mentionList | `listStyle` — background + border + radius + padding/2 + composed shadow |
 | suggestOption | `optionStyle` — padding/2 + base fontSize |
-| Modal, Popover, Alert, Toast | `surfaceStyle` — colors + border + radius + FULL padding + fontSize + composed shadow |
+| Modal, Popover, Toast | `surfaceStyle` — colors + border + radius + FULL padding + fontSize + composed shadow |
+| Message | `messageStyle(theme, variant)` — `surfaceStyle` PLUS the variant hue (`colors.info/success/warning/error`) as the text color and as a leading `borderLeft` composed at the base `borderSize`; `neutral` and an absent hue add nothing |
 | Modal/Drawer backdrop | `backdropStyle` — the `backdrop` primitive verbatim |
 | Tooltip | `tooltipStyle` — colors + radius + padding/2 + fontSize − 0.125 (small-font step) + shadow |
 | Drawer | `drawerStyle` — colors + INNER-side composed border (side-aware) + shadow |
@@ -274,13 +279,19 @@ states. The sheet has three jobs:
 | `--presource-ease-emphasized` | `cubic-bezier(0.2, 0, 0, 1)` | reserved for consumer/theme CSS |
 | `--presource-accent` | `#2563eb` | stylesheet hover/selected/focus rules |
 | `--presource-hover` | `rgba(0, 0, 0, 0.06)` | stylesheet hover tint |
+| `--presource-info` / `--presource-success` / `--presource-warning` / `--presource-error` | `#2563eb` / `#15803d` / `#b45309` / `#b91c1c` | reserved for consumer CSS (e.g. `[data-variant='error']`); `<Theme theme={{ colors: { info, success, warning, error } }}>` republishes them per provider. `Message`'s own tint reads the theme keys directly, so an untokened theme stays style-free |
 
 2. **Keyframes:** `presource-panel-enter` (fade + 4px rise). `Tabs` remounts its panel
    (`key={value}`) per selection, so the enter animation replays on every tab change. A missing
    keyframe name simply animates nothing — no error without the import.
 3. **Interaction rules** on stable hooks: `[role='tab']:hover:not([disabled]):not([data-selected])`,
    `:focus-visible` rings, `[data-open] > button:hover`, plus a `prefers-reduced-motion` kill
-   switch. Plain rules lose to inline styles (stylesheet < inline), so the rules that fight
+   switch. The one bare-element rule is `button:not([disabled]) { cursor: pointer }` — the hand
+   cursor cannot come from the derivation (`buttonStyle` returns `{}` for an untokened theme, which
+   is what pins the unstyled contract) and `Button` publishes no hook to key on; `[disabled]` is
+   excluded so a disabled control stops looking clickable. (Tabs/Accordion already set
+   `cursor: 'pointer'` in their own inline resets, which agree with the rule.)
+   Plain rules lose to inline styles (stylesheet < inline), so the rules that fight
    component-owned inline defaults — both hover tints and both reduced-motion overrides — carry
    `!important`. The hover tint is scoped `:not([data-selected])` so it never replaces a themed
    selected fill. The SELECTED-TAB ACCENT is deliberately NOT a sheet rule: it is a component
@@ -309,7 +320,8 @@ import { Input, Dropdown, RadioBox, Checkbox, CheckboxGroup, Switch, Textarea, F
 </FormField>;
 ```
 
-- `Input` / `Dropdown` / `RadioBox` — pre-existing trio; Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element. Input/Dropdown derive via `controlStyle`; RadioBox via `accentStyle`.
+- `Input` — derives via `controlStyle`, under a structural `width: 100%` default (a field takes the maximum size its container gives it, not the browser's ~20-character default; a consumer `style={{ width }}` still wins). `staticLabel?: boolean` lays the `label` out: `true` stacks it above the field, `false` (the default) overlays it on the field's own text line and lifts it onto the top border edge while the field is focused or filled (the Material pattern). The layout is component-owned STRUCTURE (the Tabs/Accordion/Message carve-out — the field's 100% width, a `staticLabel` flex column with a structural 0.25rem gap floor; the floating host a block-level `position: relative` flex row and its label `position: absolute`, `top: 50%` → `0` with `translateY(-50%)`, `pointer-events: none`, transition on the `--presource-motion-fast`/`--presource-ease-standard` chain), so it holds under `none`; tokens only skin it (`floatingLabelStyle`). `placeholder` is suppressed while the label rests, so the two never compete. The `<label>` wraps the control in both modes (implicit association => accessible name). Hooks: `data-floating-label`, `data-state="resting|floated"`. Its single story is control-driven (`theme`, `staticLabel`) and plays the resting → focused → filled walk.
+- `Dropdown` / `RadioBox` — the other two of the pre-existing trio; Dropdown takes `options?: { label, value }[]`. No `data-*` beyond the native element. Dropdown derives via `controlStyle`; RadioBox via `accentStyle`.
 - `Checkbox` — `<input type="checkbox">`; `onChange(checked, event)`; `indeterminate` mirrors to `data-indeterminate`. Derives via `accentStyle`. Hooks: `data-checked`, `data-disabled`, `data-indeterminate`.
 - `CheckboxGroup` — `options: { label, value, disabled? }[]`, `values`, `onChange(values)`, `orientation?`. Derives via `groupStyle` (structural flex + gap padding/2). Hooks: `data-checked` per option, `data-orientation` on the root.
 - `Switch` — `<button>`; `checked` + `onChange(checked, event)`. Derives via `buttonStyle` + `accentStyle`. Hook: `data-checked`.
@@ -363,16 +375,31 @@ on the top layer only), focus helpers (`focus.ts`) and placement math (`position
 
 ### Feedback
 
-`src/components/feedback/` — tones are `'neutral' | 'info' | 'ok' | 'warn' | 'bad'` everywhere
-(`ToastTone`/`AlertTone`/`BadgeTone`).
+`src/components/feedback/` — the `tone` vocabulary is `'neutral' | 'info' | 'ok' | 'warn' | 'bad'`
+(`ToastTone`/`BadgeTone`); `Message` owns its own `variant` vocabulary (see below).
 
 - `ToastProvider` + `useToast()` + `ToastViewport` — one queue per provider: `show(toast) => id`,
   `dismiss(id)`, `list: ToastItem[]`. `ToastInput = { message, tone?, durationMs? (default 4000, 0 =
   sticky), onDismiss? }`; items add `id` + `state: 'open' | 'closed'` (closed items linger 200ms).
   Render `<ToastViewport />` once under the provider. Derives via `surfaceStyle`. Hooks: `data-toast-viewport`,
   per toast `data-tone`, `data-state`.
-- `Alert` — `tone?`, `role?: 'alert' | 'status'` (polite default), `onDismiss?` renders a dismiss
-  button. Derives via `surfaceStyle`. Hook: `data-tone`.
+- `Message` — `variant?: 'neutral' | 'info' | 'success' | 'warning' | 'error'` (`MessageVariant`,
+  default `neutral`), `role?: 'alert' | 'status'` (polite default), `onDismiss?` renders a `×`
+  marker on the trailing edge (accessible name `Dismiss Message`; the glyph carries none). Derives
+  via `messageStyle`: the theme's `surfaceStyle` surface plus the variant's own style — the
+  `colors.<variant>` hue as the text color and as a leading composed `borderLeft` (neutral/absent
+  hue tints nothing). Like Tabs/Accordion it owns STRUCTURAL layout (their carve-out): root
+  flex row + gap `0.5rem`, and the marker's reset (`marginLeft: auto`, `appearance: 'none'` plus
+  `borderWidth: 0` — appearance alone still lets Blink/Gecko paint the UA border, and zeroing the
+  WIDTH is the R5-compliant removal: no `border` shorthand, no `'none'` string, so the glyph is
+  chrome-free under every theme with nothing for a theme to add — no theme key reaches the marker;
+  anyone wanting an edge targets `data-message-dismiss` — plus `background: 'none'`,
+  `cursor: 'pointer'`, `font/color: inherit`).
+  Merge order stays default < derived < consumer. **Theme-reachable:** the whole surface, the
+  variant hue (and therefore the marker, which inherits the message's text color and `fontSize`),
+  and every interaction state via the `--presource-*` custom properties. **Not theme-reachable:**
+  the row layout and the marker's placement — those are consumer territory through
+  `className`/`style` or CSS on the hooks. Hooks: `data-variant`, `data-message-dismiss`.
 - `Badge` — `tone?`, `dot?` (empty marker). Derives via `badgeStyle`. Hook: `data-tone`.
 - `Spinner` — `label?` (accessible name); emits no ring — the derivation/className supplies motion.
   Derives via `spinnerStyle`.

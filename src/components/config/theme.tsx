@@ -18,8 +18,23 @@ export type ThemeMotion = {
 // Theme color surface: `primary` retints the interaction tokens (--presource-accent) that the
 // opt-in stylesheet's hover/selected rules consume. Every SampleThemes key already carries
 // colors.primary, so this key was typed to match existing usage.
+//
+// The four semantic hues (info/success/warning/error) are PRIMITIVES, not a per-component key
+// (R1): any component that needs to say "this went wrong" reads colors.error, and the Message
+// variant skin is only its first consumer. They exist because no opaque primitive (background,
+// color, borderColor, accentColor) derives a semantic HUE losslessly — the same argument that
+// earned `backdrop` its own token — so a theme that wants tinted feedback states names them.
 export type ThemeColors = {
     primary?: string;
+    info?: string;
+    success?: string;
+    warning?: string;
+    error?: string;
+    // Interaction tint for the opt-in stylesheet's hover overlay (a translucent layer painted
+    // OVER any surface via background-image, so it works on light AND dark fills). Published as
+    // --presource-hover; dark themes name a white tint because the shipped default
+    // rgba(0, 0, 0, 0.06) is invisible on dark surfaces.
+    hover?: string;
 };
 
 // Durations serialize to ms; strings pass through untouched (e.g. '0.2s', 'cubic-bezier(...)' for
@@ -27,7 +42,9 @@ export type ThemeColors = {
 const toDuration = (value: string | number): string => (isNumber(value) ? `${value}ms` : value);
 
 // Map the motion/colors families onto the custom-property surface. Only present keys are set, so
-// a theme without `motion` yields an empty style (React omits the attribute entirely).
+// a theme without `motion` yields an empty style (React omits the attribute entirely). The colors
+// family publishes --presource-accent plus the semantic hues (--presource-info/-success/
+// -warning/-error), so consumer CSS keys off the same custom properties the JS derivation reads.
 const motionVars = (motion?: ThemeMotion, colors?: ThemeColors): React.CSSProperties => {
     const vars: Record<string, string> = {};
     if (motion?.fast !== undefined) vars['--presource-motion-fast'] = toDuration(motion.fast);
@@ -36,6 +53,11 @@ const motionVars = (motion?: ThemeMotion, colors?: ThemeColors): React.CSSProper
     if (motion?.ease !== undefined) vars['--presource-ease-standard'] = motion.ease;
     if (motion?.easeEmphasized !== undefined) vars['--presource-ease-emphasized'] = motion.easeEmphasized;
     if (colors?.primary !== undefined) vars['--presource-accent'] = colors.primary;
+    if (colors?.info !== undefined) vars['--presource-info'] = colors.info;
+    if (colors?.success !== undefined) vars['--presource-success'] = colors.success;
+    if (colors?.warning !== undefined) vars['--presource-warning'] = colors.warning;
+    if (colors?.error !== undefined) vars['--presource-error'] = colors.error;
+    if (colors?.hover !== undefined) vars['--presource-hover'] = colors.hover;
     return vars as React.CSSProperties;
 };
 
@@ -72,7 +94,9 @@ export type ThemeConfig = {
     shadow?: number;
     // Typed non-CSSProperties families (R5): motion sets custom properties on the <Theme>
     // wrapper (numbers stay ms — this family is NOT rem); colors.primary retints
-    // --presource-accent. See ThemeMotion/ThemeColors above.
+    // --presource-accent and colors.info/success/warning/error publish --presource-info/
+    // -success/-warning/-error for the Message variants and consumer CSS. See ThemeMotion/
+    // ThemeColors above.
     motion?: ThemeMotion;
     colors?: ThemeColors;
     // Open pass-through for consumer-specific themejson keys (theme.stories.tsx probes `custom`).
@@ -97,10 +121,14 @@ export type ThemeProps = {
 // <Theme theme={themejson}> — provides the config to every descendant that reads useTheme().
 // The wrapper div exists ONLY to carry the motion/colors custom properties (R5): CSS custom
 // properties inherit through the DOM, and the ContextProvider above is not a DOM node. It has
-// no visual styles of its own, and an empty style object renders no attribute at all.
+// no visual styles of its own — and `display: contents` keeps that promise in LAYOUT terms too:
+// the wrapper generates no box, so the themed subtree participates in the PARENT's layout as if
+// the wrapper did not exist (the MUI ThemeProvider contract — a <Theme> inside a <FlexRow> must
+// not introduce an extra block between the row and its children). Custom properties still
+// inherit through it; an empty style object renders no attribute at all.
 export const Theme = ({ theme, children }: ThemeProps) => (
     <ThemeContextProvider data={theme}>
-        <div style={motionVars(theme?.motion, theme?.colors)}>{children}</div>
+        <div style={{ display: 'contents', ...motionVars(theme?.motion, theme?.colors) }}>{children}</div>
     </ThemeContextProvider>
 );
 

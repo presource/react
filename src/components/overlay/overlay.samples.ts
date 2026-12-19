@@ -29,13 +29,17 @@ const base: ThemeConfig = {
 export const OverlaySampleThemes: { [key: string]: ThemeConfig } = {
     // The unstyled contract: {} merges over the store defaults ({}), so every derivation yields {}.
     none: {},
-    light: layer(base),
+    light: layer(base, {
+        // Elevated surfaces float: the MUI 8dp soft elevation for dialogs.
+        shadow: 0.5 // 8px
+    }),
     dark: layer(base, {
         background: '#111827',
         color: '#f9fafb',
         borderColor: '#374151',
         backdrop: 'rgba(0, 0, 0, 0.6)',
-        colors: { primary: '#60a5fa' }
+        shadow: 0.5,
+        colors: { primary: '#60a5fa', hover: 'rgba(255, 255, 255, 0.08)' }
     }),
     brand: layer(base, {
         background: '#2563eb',
@@ -60,7 +64,7 @@ export const OverlaySampleThemes: { [key: string]: ThemeConfig } = {
         borderColor: '#f9a8d4',
         borderRadius: 1,
         backdrop: 'rgba(131, 24, 67, 0.25)',
-        colors: { primary: '#ec4899' }
+        colors: { primary: '#ec4899', hover: 'rgba(236, 72, 153, 0.08)' }
     }),
     minimal: layer(base, {
         background: 'transparent',
@@ -95,7 +99,7 @@ export const OverlaySampleThemes: { [key: string]: ThemeConfig } = {
         borderRadius: 0.25, // 4px
         shadow: 0.75, // 12px glow
         backdrop: 'rgba(8, 47, 73, 0.7)',
-        colors: { primary: '#22d3ee' }
+        colors: { primary: '#22d3ee', hover: 'rgba(34, 211, 238, 0.1)' }
     }),
     corporate: layer(base, {
         background: '#ffffff',
@@ -113,6 +117,6 @@ export const OverlaySampleThemes: { [key: string]: ThemeConfig } = {
         borderRadius: 0.625, // 10px
         fontSize: 0.9375, // 15px
         backdrop: 'rgba(120, 53, 15, 0.35)',
-        colors: { primary: '#d97706' }
+        colors: { primary: '#d97706', hover: 'rgba(217, 119, 6, 0.08)' }
     })
 };

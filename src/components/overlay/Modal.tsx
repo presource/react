@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom';
 import { useTheme } from '../config';
 // Aliased: the component destructures a `backdropStyle` PROP, so the backdrop DERIVATION takes the
 // scrimStyle name (themeUtils.backdropStyle derives the scrim tint from the `backdrop` primitive).
-import { backdropStyle as scrimStyle, surfaceStyle } from '../config';
+// overlayLayerStyle is the structural fixed layer that turns the portal into an actual overlay.
+import { backdropStyle as scrimStyle, overlayLayerStyle, surfaceStyle } from '../config';
 import { cycleTabFocus } from './focus';
 import { lockBodyScroll, pushOverlayLayer, removeOverlayLayer, topOverlayLayer, unlockBodyScroll } from './stack';
 import type { OverlayLayerEntry } from './stack';
@@ -19,6 +20,12 @@ import type { OverlayCloseReason } from './types';
 // strings — visuals arrive via className/style plus theme PRIMITIVE derivations (surfaceStyle for
 // the panel, backdropStyle for the scrim — no modal/modalBackdrop keys, R1), and
 // `state` is published as data-state ("open" | "closed") so consumers can target it unstyled.
+//
+// STRUCTURE (MUI Modal anatomy, component-owned — the Tabs/Message carve-out): the portal wrapper
+// is the fixed full-viewport LAYER (overlayLayerStyle), the backdrop is the inset:0 scrim child,
+// and the panel sits in a centered flex cell BETWEEN them (z-index 1) so any theme's surfaceStyle
+// lands on a panel that already reads as a modal under 'none' too: it covers the viewport, dims the
+// page, centers the dialog, and grows/shrinks the header row from the content.
 export type ModalProps = {
     // Controlled visibility. The component never owns this — onClose notifies, the parent flips.
     open: boolean;
@@ -38,6 +45,44 @@ export type ModalProps = {
     // Backdrop styling channels (consumer wins over the derived scrim).
     backdropClassName?: string;
     backdropStyle?: React.CSSProperties;
+};
+
+// The centered cell between scrim and panel: flex centering (works in every browser happy-dom
+// included, unlike margin auto inside grid), and padding from the viewport so the panel never
+// kisses the screen edge. Pointer events pass through to the scrim behind for backdrop clicks.
+const CENTER_CELL: React.CSSProperties = {
+    position: 'absolute',
+    inset: 0,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '1rem',
+    pointerEvents: 'none'
+};
+
+// The panel re-enables pointer events (the cell passes them through for backdrop clicks) and lifts
+// itself above the scrim.
+const PANEL_BASE: React.CSSProperties = {
+    pointerEvents: 'auto',
+    zIndex: 1
+};
+
+// Header row: title grows, close button pins to the trailing edge — the MUI Dialog title bar. The
+// gap is the rem floor (4px) so the header stays laid out even under 'none'.
+const HEADER_ROW: React.CSSProperties = { display: 'flex', alignItems: 'center', gap: '0.25rem' };
+
+// The close glyph reset: a bare × that reads identically under every theme (Message.tsx's
+// DISMISS_DEFAULT pattern — appearance:none + borderWidth 0 removes the UA chrome, no `border`
+// shorthand or 'none' string, R5).
+const CLOSE_RESET: React.CSSProperties = {
+    marginLeft: 'auto',
+    appearance: 'none',
+    background: 'none',
+    borderWidth: 0,
+    cursor: 'pointer',
+    font: 'inherit',
+    color: 'inherit',
+    lineHeight: 1
 };
 
 export const Modal = React.memo((props: ModalProps) => {
@@ -164,31 +209,39 @@ export const Modal = React.memo((props: ModalProps) => {
     if (typeof document === 'undefined') return null;
 
     // The wrapper is always in the DOM (portal target document.body) so `data-state` can express
-    // BOTH contract values; `hidden` keeps the closed spell inert without any CSS.
+    // BOTH contract values; `hidden` keeps the closed spell inert without any CSS. The layer is
+    // the fixed viewport-covering context for scrim + centered panel (MUI Modal anatomy).
     return createPortal(
-        <div data-overlay="modal" data-state={open ? 'open' : 'closed'} hidden={!open}>
+        <div data-overlay="modal" data-state={open ? 'open' : 'closed'} hidden={!open} style={overlayLayerStyle}>
             <div
                 data-backdrop="modal"
                 className={backdropClassName}
-                style={backdropStyleMerged}
+                style={{ position: 'absolute', inset: 0, ...backdropStyleMerged }}
                 onClick={handleBackdropClick}
             />
-            <div
-                ref={panelRef}
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby={title !== undefined ? titleId : undefined}
-                tabIndex={-1}
-                data-state={open ? 'open' : 'closed'}
-                className={className}
-                style={panelStyle}
-                onKeyDown={handlePanelKeyDown}
-            >
-                {title !== undefined && <h2 id={titleId}>{title}</h2>}
-                <button type="button" aria-label="Close" onClick={() => onCloseRef.current('button')}>
-                    {'\u00d7'}
-                </button>
-                {children}
+            <div style={CENTER_CELL}>
+                <div
+                    ref={panelRef}
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby={title !== undefined ? titleId : undefined}
+                    tabIndex={-1}
+                    data-state={open ? 'open' : 'closed'}
+                    className={className}
+                    style={{ ...PANEL_BASE, ...panelStyle }}
+                    onKeyDown={handlePanelKeyDown}
+                >
+                    {/* The header row: h2 grows (flex 1), the close glyph pins trailing — the MUI
+                        Dialog title bar. Always rendered (the pinned contract: the close button
+                        is buttons[0] in every story), the title slot filling only when given. */}
+                    <div style={HEADER_ROW}>
+                        {title !== undefined && <h2 id={titleId} style={{ flex: 1, margin: 0 }}>{title}</h2>}
+                        <button type="button" aria-label="Close" style={CLOSE_RESET} onClick={() => onCloseRef.current('button')}>
+                            {'\u00d7'}
+                        </button>
+                    </div>
+                    {children}
+                </div>
             </div>
         </div>,
         document.body

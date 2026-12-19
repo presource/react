@@ -33,7 +33,8 @@ meta.args = { ...meta.args, theme: 'light' };
 
 export default meta;
 
-// Storybook — pins the UNSTYLED contract, hence the explicit 'none' arg over the 'light' default.
+// Storybook — pins the contract under the 'none' theme: the aria value set plus the STRUCTURAL
+// anatomy (well + band), with no token-derived skin on it.
 export const Progress = asStory({
     args: { theme: 'none' },
     play: async () => {
@@ -55,18 +56,35 @@ export const Progress = asStory({
         await expect(unknown.getAttribute('aria-valuenow')).toBe(null);
         await expect(unknown.getAttribute('aria-valuemax')).toBe('100');
 
-        // Unstyled-by-default: no style attribute.
-        await expect(files.getAttribute('style')).toBe(null);
+        // Structural anatomy (the Tabs/Message carve-out): the well is the positioning context
+        // for its band, and the band's width is the value fraction — 40% of 100, 50% of 200.
+        await expect(files.style.position).toBe('relative');
+        await expect(files.style.overflow).toBe('hidden');
+        const filesBand = files.firstElementChild as HTMLElement;
+        await expect(filesBand.style.width).toBe('40%');
+        const uploadBand = upload.firstElementChild as HTMLElement;
+        await expect(uploadBand.style.width).toBe('25%');
+
+        // No token-derived skin under 'none': the well carries no background/height declarations
+        // (only the anatomy keys above) and the band carries no color.
+        await expect(files.style.background).toBe('');
+        await expect(filesBand.style.background).toBe('');
     }
 });
 
-// Themed variant: the 'light' sample's primitives land through progressStyle's derivation — the
-// height is half the base padding, the radius the base borderRadius (both rem).
+// Themed variant: the 'light' sample's primitives land through progressStyle/progressFillStyle —
+// the track well (height half the base padding, radius the base borderRadius, borderColor-derived
+// translucent fill) and the accent band inside it.
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {
         const files = screen.getByRole('progressbar', { name: 'Files' });
         await expect(files.style.height).toBe('0.5rem');
         await expect(files.style.borderRadius).toBe('0.5rem');
+        await expect(files.style.background).toContain('#d1d5db');
+        // The band: the accentColor primitive, at the clamped 40% width.
+        const band = files.firstElementChild as HTMLElement;
+        await expect(band.style.background).toBe('#2563eb');
+        await expect(band.style.width).toBe('40%');
     }
 });

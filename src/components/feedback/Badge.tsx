@@ -1,10 +1,11 @@
 import React from 'react';
 // Relative, not '@presource/react': a self-referencing barrel import would close an import cycle.
-// The badge skin derives from the theme PRIMITIVES via badgeStyle (no `badge` key, R1).
+// The badge skin derives from the theme PRIMITIVES via badgeStyle (no `badge` key, R1) — the tone
+// parameter maps the five-value tone vocabulary onto the colors family hues.
 import { badgeStyle, useTheme } from '../config';
 
-// Badge tone union — same five values as ToastTone/AlertTone, distinct export name so
-// feedback/index.ts's `export *` never collides.
+// Badge tone union — same five values as ToastTone, distinct export name so
+// feedback/index.ts's `export *` never collides. (Message owns its own `variant` vocabulary.)
 export type BadgeTone = 'neutral' | 'info' | 'ok' | 'warn' | 'bad';
 
 export type BadgeProps = React.ComponentPropsWithoutRef<'span'> & {
@@ -21,11 +22,13 @@ export type BadgeProps = React.ComponentPropsWithoutRef<'span'> & {
 };
 
 // Badge replaces the hand-rolled chips (story-generator Badge, nexus StateChip, tone
-// modifiers): a span carrying data-tone, skinned through badgeStyle's derivation.
+// modifiers): a span carrying data-tone, skinned through badgeStyle's tone-aware derivation
+// (tone !== 'neutral' fills the chip with the semantic hue and pairs a contrast foreground —
+// the MUI chip pattern; an untokened theme keeps the plain surface).
 export const Badge = React.memo((props: BadgeProps) => {
     const { tone = 'neutral', dot = false, children, style, ...rest } = props;
 
-    const mergedStyle = { ...badgeStyle(useTheme()), ...style };
+    const mergedStyle = { ...badgeStyle(useTheme(), tone), ...style };
 
     return (
         <span {...rest} data-tone={tone} style={mergedStyle}>

@@ -17,18 +17,39 @@ const readCss = (): string =>
     readFileSync(resolve(dirname(expect.getState().testPath as string), 'presource.css'), 'utf-8');
 
 describe('presource.css interaction cascade guard', () => {
-    it('hover tints (tab + accordion header) carry !important so they beat inline background:none', () => {
+    it('hover tints (tab + accordion header + option rows) carry !important so they beat inline background:none', () => {
         const css = readCss();
-        // Exactly two hover rules share the tint declaration: [role=tab]:hover (scoped
-        // :not([data-selected])) and [data-open] > button:hover. Counting pins both — a
-        // toContain would pass with one.
+        // Exactly three hover/active rules share the tint declaration: [role=tab]:hover (scoped
+        // :not([data-selected])), [data-open] > button:hover, and the two option rules. Counting
+        // pins them — a toContain would pass with one.
         const tints = css.match(/background: var\(--presource-hover\) !important;/g) ?? [];
-        expect(tints.length).toBe(2);
+        expect(tints.length).toBe(4);
     });
 
     it('reduced-motion overrides carry !important so they beat inline animation/transition', () => {
         const css = readCss();
         expect(css).toContain('animation: none !important;');
         expect(css).toContain('transition: none !important;');
+    });
+
+    it('the pointer cursor rule covers enabled buttons and leaves [disabled] alone', () => {
+        const css = readCss();
+        // Button owns no class/data hook and must keep an empty derivation when no theme tokens
+        // exist (config/theme.stories.tsx pins the bare Button's missing style attribute), so the
+        // hand cursor can only come from this sheet, keyed on the native element. Exactly one such
+        // rule, scoped :not([disabled]) — a plain `button {` would also make disabled buttons
+        // look clickable.
+        const cursors = css.match(/(^|\n)button:not\(\[disabled\]\)\s*\{\s*cursor: pointer;/g) ?? [];
+        expect(cursors.length).toBe(1);
+        expect(css).not.toMatch(/(^|\n)button\s*\{/);
+    });
+
+    it('ships the spin + indeterminate keyframes the derivations reference by name', () => {
+        const css = readCss();
+        // spinnerStyle's animation and the indeterminate band both reference shipped keyframes;
+        // a renamed or missing block animates nothing, so pin both names.
+        expect(css).toContain('@keyframes presource-spin');
+        expect(css).toContain('@keyframes presource-indeterminate');
+        expect(css).toContain('@keyframes presource-panel-enter');
     });
 });

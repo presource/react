@@ -43,7 +43,8 @@ meta.args = { ...meta.args, theme: 'light' };
 
 export default meta;
 
-// Storybook — pins the UNSTYLED contract, hence the explicit 'none' arg over the 'light' default.
+// Storybook — pins the contract under the 'none' theme: the published state, the STRUCTURAL
+// anatomy (track + knob row), and no token-derived skin.
 export const Switch = asStory({
     args: { theme: 'none' },
     play: async () => {
@@ -52,28 +53,44 @@ export const Switch = asStory({
         const button = document.querySelector('button') as HTMLButtonElement;
 
         // The name is the contract, forced after the spread: switch role, aria-checked and
-        // data-checked all publish the current state; the label is the button's content.
+        // data-checked all publish the current state; the label is the visible row's text.
         await expect(button.getAttribute('role')).toBe('switch');
         await expect(button.getAttribute('type')).toBe('button');
         await expect(button.getAttribute('aria-checked')).toBe('false');
         await expect(button.getAttribute('data-checked')).toBe('false');
         await expect(button.textContent).toBe('Dark mode');
+        await expect(button.getAttribute('aria-label')).toBe('Dark mode');
 
-        // Consumer channels pass through; un-themed contract => no style attribute at all.
+        // Consumer channels pass through.
         await expect(button.className).toBe('consumer-switch');
-        await expect(button.getAttribute('style')).toBe(null);
 
-        // A click drives the story's state and the published state flips to 'true'. userEvent (not a
-        // bare .click()) matches the Button.stories.tsx pattern: its awaited pointer sequence gives
-        // React's queued re-render a macrotask to land in before the assertions read the DOM.
+        // Structural anatomy (the Tabs/Message carve-out): the button is a centered row whose
+        // first child is the track pill, whose child is the knob circle at rest (translateX(0)).
+        // No token-derived skin under 'none': no accentColor declaration on any node.
+        const track = button.querySelector('[data-switch-track]') as HTMLElement;
+        const knob = button.querySelector('[data-switch-knob]') as HTMLElement;
+        await expect(track).toBeDefined();
+        await expect(track.style.width).toBe('2rem');
+        await expect(track.style.height).toBe('1rem');
+        await expect(track.style.borderRadius).toBe('1rem');
+        await expect(knob.style.transform).toBe('translateX(0rem)');
+        await expect(button.style.accentColor).toBe('');
+        await expect(track.style.background).toBe('');
+
+        // A click drives the story's state and the published state flips to 'true' — and the knob
+        // slides to the trailing edge. userEvent (not a bare .click()) matches the
+        // Button.stories.tsx pattern: its awaited pointer sequence gives React's queued re-render
+        // a macrotask to land in before the assertions read the DOM.
         await $user.click(button);
         await expect(button.getAttribute('aria-checked')).toBe('true');
         await expect(button.getAttribute('data-checked')).toBe('true');
+        await expect(knob.style.transform).toBe('translateX(1rem)');
     }
 });
 
-// Themed variant: the 'light' sample's accentColor primitive lands through accentStyle's derivation,
-// under the consumer's className.
+// Themed variant: the 'light' sample's accentColor primitive lands through accentStyle's derivation
+// on the button, and the checked track fills with the accent while the knob flips to the
+// contrast-paired foreground.
 export const Themed = asStory({
     args: { theme: 'light' },
     play: async () => {

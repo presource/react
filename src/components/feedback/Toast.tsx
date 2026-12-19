@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import { useStateHook } from '../../hooks';
 // Sibling barrel, same channel as clickable/Button.tsx: theme.tsx reaches ../../context, which
 // never reaches back into components — no import cycle. The toast skin derives from the theme
-// PRIMITIVES via surfaceStyle (no `toast` key, R1).
-import { surfaceStyle, useTheme } from '../config';
+// PRIMITIVES via surfaceStyle + badgeStyle's tone hue (no `toast` key, R1).
+import { surfaceStyle, rem, useTheme } from '../config';
+import type { ThemeConfig } from '../config';
 
-// Toast tone union — shared vocabulary with Alert/Badge (same five values), declared here under a
-// distinct export name so feedback/index.ts's `export *` never collides with Alert's AlertTone.
+// Toast tone union — shared vocabulary with Badge (same five values), declared here under a
+// distinct export name so feedback/index.ts's `export *` never collides with BadgeTone. (Message
+// owns its own `variant` vocabulary.)
 export type ToastTone = 'neutral' | 'info' | 'ok' | 'warn' | 'bad';
 
 // The input a consumer hands to show(): message is the only required field. tone defaults to
@@ -46,6 +48,22 @@ const CLOSE_MS = 200;
 // Ids are module-global (unique across every ToastProvider in the process); each provider owns its
 // own timer map via useRef below, so cleanup never reaches across providers.
 let toastCounter = 0;
+
+// The toast surface: the themed surface (surfaceStyle) plus the tone's semantic hue as a LEADING
+// EDGE when the tone is not neutral — the MUI Snackbar variant pattern (the surface keeps its own
+// legible text color; only the edge carries the tone). The edge composes at the base borderSize
+// from the tone hue (R5): info/success/warning/error verbatim, 'ok'→success, 'warn'→warning,
+// 'bad'→error. An untokened theme yields the plain surface — unstyled contract.
+const toastSurface = (theme: ThemeConfig, tone: ToastTone): React.CSSProperties => {
+    const surface = surfaceStyle(theme);
+    if (tone === 'neutral' || theme.borderSize === undefined) return surface;
+    const hue =
+        tone === 'info' ? theme.colors?.info
+        : tone === 'ok' ? theme.colors?.success
+        : tone === 'warn' ? theme.colors?.warning
+        : theme.colors?.error;
+    return hue === undefined ? surface : { ...surface, borderLeft: `${rem(theme.borderSize * 4)} solid ${hue}` };
+};
 
 const ToastContext = createContext<ToastApi | null>(null);
 
@@ -128,21 +146,44 @@ export const useToast = (): ToastApi => {
 };
 
 // Renders the queue through a portal to document.body, so toasts escape any overflow/stacking
-// context of their mount point. The toast skin derives from the theme PRIMITIVES via surfaceStyle
-// (no `toast` key, R1); data-tone and
-// data-state are the styling hooks consumers key off. Renders null-ish (an empty container) when
-// the queue is empty.
+// context of their mount point. The viewport is the STRUCTURAL bottom-right stack (MUI Snackbar
+// anchor — component-owned like Modal's fixed layer, so toasts read as toasts under every theme
+// including 'none'): fixed, inset from the bottom-right corner, pointer-transparent except on the
+// toast nodes themselves, flex column with a small gap so new toasts stack downward. The toast
+// skin derives from the theme PRIMITIVES via surfaceStyle + badgeStyle's tone hue (no `toast` key,
+// R1); data-tone and data-state are the styling hooks consumers key off. Renders null-ish (an
+// empty container) when the queue is empty.
+const VIEWPORT_BASE: React.CSSProperties = {
+    position: 'fixed',
+    bottom: '1rem',
+    right: '1rem',
+    left: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-end',
+    gap: '0.5rem',
+    pointerEvents: 'none',
+    zIndex: 1100
+};
+
 export const ToastViewport = React.memo(() => {
     const { list } = useToast();
-    const theme = surfaceStyle(useTheme());
+    const theme = useTheme();
 
     return createPortal(
-        <div data-toast-viewport>
-            {/* The derived surface applies verbatim to every toast node (toasts own no consumer style
-                prop of their own — per-tone visuals are the theme's or the consumer's data-tone
-                channel); undefined-valued keys with no tokens keep the style attribute off the node. */}
+        <div data-toast-viewport style={VIEWPORT_BASE}>
+            {/* The derived surface + tone hue applies verbatim to every toast node (toasts own no
+                consumer style prop of their own — per-tone visuals come through the tone-to-hue
+                derivation); undefined-valued keys with no tokens keep the style attribute off the
+                node. pointerEvents re-enabled per node so the fixed viewport passes clicks
+                through. */}
             {list.map((item) => (
-                <div key={item.id} data-tone={item.tone} data-state={item.state} style={theme}>
+                <div
+                    key={item.id}
+                    data-tone={item.tone}
+                    data-state={item.state}
+                    style={{ ...toastSurface(theme, item.tone), pointerEvents: 'auto' }}
+                >
                     {item.message}
                 </div>
             ))}

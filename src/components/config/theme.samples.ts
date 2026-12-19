@@ -29,13 +29,19 @@ const base: ThemeConfig = {
     // wrapper (durations stay ms — NOT rem); colors.primary retints --presource-accent, which the
     // opt-in stylesheet's hover/selected rules and the active tab consume.
     motion: { fast: '120ms', normal: '200ms', slow: '320ms', ease: 'cubic-bezier(0.4, 0, 0.2, 1)', easeEmphasized: 'cubic-bezier(0.2, 0, 0, 1)' },
-    colors: { primary: '#2563eb' }
+    // Semantic hues (R1 primitives — see ThemeColors): the Message variants compose their tint
+    // from these. Named samples inherit the set and override only what their palette needs (dark
+    // brightens every hue but primary, so a tinted message stays legible on its background).
+    colors: { primary: '#2563eb', info: '#2563eb', success: '#15803d', warning: '#b45309', error: '#b91c1c' }
 };
 
 export const SampleThemes: { [key: string]: ThemeConfig } = {
     // The unstyled contract: {} merges over the store defaults ({}), so every derivation yields {}.
     none: {},
-    light: layer(base),
+    light: layer(base, {
+        // Light surfaces float on a soft shadow (the MUI 1dp elevation).
+        shadow: 0.1875 // 3px
+    }),
     dark: layer(base, {
         background: '#111827',
         color: '#f9fafb',
@@ -43,7 +49,7 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         accentColor: '#60a5fa',
         backdrop: 'rgba(0, 0, 0, 0.6)',
         motion: { fast: '110ms', normal: '180ms', slow: '300ms' },
-        colors: { primary: '#60a5fa' }
+        colors: { primary: '#60a5fa', info: '#60a5fa', success: '#4ade80', warning: '#fbbf24', error: '#f87171', hover: 'rgba(255, 255, 255, 0.08)' }
     }),
     brand: layer(base, {
         // Brand voice: filled surfaces, pill radii, no border width.
@@ -65,7 +71,7 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         accentColor: '#000000',
         backdrop: 'rgba(0, 0, 0, 0.7)',
         motion: { fast: '100ms', normal: '160ms', slow: '240ms' },
-        colors: { primary: '#000000' }
+        colors: { primary: '#000000', hover: 'rgba(0, 0, 0, 0.12)' }
     }),
     pastel: layer(base, {
         background: '#fdf2f8',
@@ -75,7 +81,7 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         accentColor: '#ec4899',
         backdrop: 'rgba(131, 24, 67, 0.25)',
         motion: { fast: '140ms', normal: '240ms', slow: '360ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' },
-        colors: { primary: '#ec4899' }
+        colors: { primary: '#ec4899', hover: 'rgba(236, 72, 153, 0.08)' }
     }),
     minimal: layer(base, {
         // Minimal voice: transparent surfaces, hairline edges, square radii.
@@ -120,7 +126,7 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         accentColor: '#22d3ee',
         backdrop: 'rgba(8, 47, 73, 0.7)',
         motion: { fast: '90ms', normal: '160ms', slow: '360ms' },
-        colors: { primary: '#22d3ee' }
+        colors: { primary: '#22d3ee', hover: 'rgba(34, 211, 238, 0.1)' }
     }),
     corporate: layer(base, {
         background: '#ffffff',
@@ -142,6 +148,6 @@ export const SampleThemes: { [key: string]: ThemeConfig } = {
         accentColor: '#d97706',
         backdrop: 'rgba(120, 53, 15, 0.35)',
         motion: { fast: '140ms', normal: '260ms', slow: '380ms', ease: 'cubic-bezier(0.2, 0, 0, 1)' },
-        colors: { primary: '#d97706' }
+        colors: { primary: '#d97706', hover: 'rgba(217, 119, 6, 0.08)' }
     })
 };
